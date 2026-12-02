@@ -1,10 +1,99 @@
 import { useState, useEffect } from 'react'
 import { Menu, X } from 'lucide-react'
+import { useSlidingHighlight, SlidingHighlightBackdrop } from './SlidingHighlight'
 
-const Navigation = ({ activeSection, scrollToSection, isScrolled = false }) => {
+const SECTION_META = {
+  hero: { index: '01', label: 'HERO' },
+  about: { index: '02', label: 'ABOUT' },
+  experience: { index: '03', label: 'WORK' },
+  projects: { index: '04', label: 'PROJECTS' },
+  contact: { index: '05', label: 'CONTACT' },
+}
+
+function getIstParts() {
+  const formatted = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Asia/Kolkata',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hour12: false,
+  }).format(new Date())
+  const [hours = '00', minutes = '00', seconds = '00'] = formatted.split(':')
+  return { hours, minutes, seconds }
+}
+
+const FlipUnit = ({ value }) => {
+  const [current, setCurrent] = useState(value)
+  const [previous, setPrevious] = useState(value)
+  const [flipKey, setFlipKey] = useState(0)
+
+  useEffect(() => {
+    if (value === current) return
+    setPrevious(current)
+    setCurrent(value)
+    setFlipKey((k) => k + 1)
+  }, [value, current])
+
+  return (
+    <span className="flip-card relative inline-block h-[32px] w-[34px] xl:h-[34px] xl:w-[44px] border border-ink-primary bg-ink-primary text-paper font-mono text-sm xl:text-base font-bold tabular-nums select-none overflow-hidden">
+      <span className="absolute inset-x-0 top-0 h-1/2 overflow-hidden bg-ink-primary">
+        <span className="flex h-[30px] xl:h-[32px] w-full items-center justify-center leading-none">
+          {current}
+        </span>
+      </span>
+
+      <span className="absolute inset-x-0 bottom-0 h-1/2 overflow-hidden bg-ink-primary">
+        <span className="flex h-[30px] xl:h-[32px] w-full -translate-y-1/2 items-center justify-center leading-none">
+          {previous}
+        </span>
+      </span>
+
+      {flipKey > 0 && (
+        <span
+          key={`top-${flipKey}`}
+          className="flip-top absolute inset-x-0 top-0 h-1/2 overflow-hidden bg-ink-primary z-10"
+        >
+          <span className="flex h-[30px] xl:h-[32px] w-full items-center justify-center leading-none">
+            {previous}
+          </span>
+        </span>
+      )}
+
+      {flipKey > 0 && (
+        <span
+          key={`bot-${flipKey}`}
+          className="flip-bottom absolute inset-x-0 bottom-0 h-1/2 overflow-hidden bg-ink-primary z-10"
+        >
+          <span className="flex h-[30px] xl:h-[32px] w-full -translate-y-1/2 items-center justify-center leading-none">
+            {current}
+          </span>
+        </span>
+      )}
+
+      <span
+        className="pointer-events-none absolute inset-x-0 top-1/2 h-px -translate-y-px bg-paper/25 z-20"
+        aria-hidden="true"
+      />
+    </span>
+  )
+}
+
+const Navigation = ({
+  activeSection,
+  scrollToSection,
+  scrollProgress = 0,
+}) => {
   const [isOpen, setIsOpen] = useState(false)
+  const [istParts, setIstParts] = useState(() => getIstParts())
+  const activeMeta = SECTION_META[activeSection] || SECTION_META.hero
 
-  // Close mobile menu on Escape key
+  useEffect(() => {
+    const intervalId = setInterval(() => {
+      setIstParts(getIstParts())
+    }, 1000)
+    return () => clearInterval(intervalId)
+  }, [])
+
   useEffect(() => {
     const handleKeyDown = (e) => {
       if (e.key === 'Escape' && isOpen) {
@@ -16,13 +105,16 @@ const Navigation = ({ activeSection, scrollToSection, isScrolled = false }) => {
   }, [isOpen])
 
   const navItems = [
-    { id: 'about', label: 'About' },
-    { id: 'experience', label: 'Experience' },
-    { id: 'projects', label: 'Projects' },
-    { id: 'skills', label: 'Skills' },
-    { id: 'achievements', label: 'Achievements' },
-    { id: 'contact', label: 'Contact' },
+    { id: 'about', label: 'ABOUT' },
+    { id: 'experience', label: 'WORK' },
+    { id: 'projects', label: 'PROJECTS' },
+    { id: 'contact', label: 'CONTACT' },
   ]
+
+  const activeNavIdx = navItems.findIndex((item) => item.id === activeSection)
+  const navHighlight = useSlidingHighlight({
+    persistentIndex: activeNavIdx >= 0 ? activeNavIdx : null,
+  })
 
   const handleNavClick = (sectionId) => {
     scrollToSection(sectionId)
@@ -30,92 +122,132 @@ const Navigation = ({ activeSection, scrollToSection, isScrolled = false }) => {
   }
 
   return (
-    <nav
-      className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ease-out ${
-        isScrolled
-          ? 'bg-[#0A0D0C]/85 backdrop-blur-md border-b border-[#2B332B] shadow-md shadow-black/30'
-          : 'bg-transparent border-b border-transparent'
-      }`}
-      aria-label="Main Navigation"
-    >
-      <div className="max-w-5xl mx-auto px-5 sm:px-8 flex items-center justify-between h-16">
-        {/* Brand */}
-        <button
-          onClick={() => scrollToSection('hero')}
-          className="flex items-center gap-2.5 text-left group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C7F36B] rounded-lg p-1"
-          aria-label="Scroll to top of page"
+    <header className="fixed top-0 left-0 right-0 z-50 bg-paper border-b border-ink-primary">
+      <div className="ledger-container">
+        <nav
+          className="grid grid-cols-[1fr_auto] lg:grid-cols-[1fr_auto_1fr] items-stretch h-12 font-mono text-xs border-x border-ink-primary"
+          aria-label="Main Navigation"
         >
-          <span className="flex items-center justify-center w-7 h-7 rounded bg-[#171C17] border border-[#2B332B] font-mono text-xs font-semibold text-[#C7F36B] transition-colors group-hover:border-[#C7F36B]/60">
-            NA
-          </span>
-          <span className="font-mono text-sm font-medium tracking-tight text-[#F4F5F2] group-hover:text-[#C7F36B] transition-colors">
-            nabin<span className="text-[#747D73]">.lab</span>
-          </span>
-        </button>
+          {/* Left Zone: Identity & Active Section Indicator */}
+          <div className="justify-self-start flex items-stretch divide-x divide-rule border-r border-rule min-w-0">
+            <button
+              onClick={() => handleNavClick('hero')}
+              className="px-4 sm:px-5 flex items-center font-display text-sm tracking-tight text-ink-primary hover:bg-paper-elevated transition-colors duration-150 whitespace-nowrap"
+              aria-label="Scroll to top of page"
+            >
+              NABIN ACHARYA
+            </button>
 
-        {/* Desktop Navigation */}
-        <div className="hidden md:flex items-center gap-1 font-mono text-xs text-[#A5ADA4]">
-          {navItems.map((item) => {
-            const isActive = activeSection === item.id
-            return (
-              <button
-                key={item.id}
-                onClick={() => handleNavClick(item.id)}
-                className={`relative px-3 py-1.5 rounded transition-all duration-200 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#C7F36B] ${
-                  isActive
-                    ? 'text-[#F4F5F2] font-medium'
-                    : 'hover:text-[#F4F5F2] hover:bg-[#111511]'
-                }`}
-                aria-current={isActive ? 'page' : undefined}
-              >
-                {item.label}
-                {isActive && (
-                  <span className="absolute bottom-0 left-3 right-3 h-[2px] bg-[#C7F36B] rounded-full transition-all duration-300" />
-                )}
-              </button>
-            )
-          })}
-        </div>
+            <div
+              className="hidden lg:flex items-center gap-1.5 px-3 uppercase tracking-wider whitespace-nowrap tabular-nums"
+              aria-label={`Current section ${activeMeta.index} of 05: ${activeMeta.label}`}
+            >
+              <span className="text-ink-muted">{activeMeta.index} / 05</span>
+              <span className="text-ink-primary font-semibold">{activeMeta.label}</span>
+            </div>
+          </div>
 
-        {/* Mobile Menu Toggle Button */}
-        <button
-          onClick={() => setIsOpen(!isOpen)}
-          className="md:hidden flex items-center justify-center w-9 h-9 rounded bg-[#111511] border border-[#2B332B] text-[#A5ADA4] hover:text-[#F4F5F2] hover:border-[#3D4A3D] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C7F36B]"
-          aria-expanded={isOpen}
-          aria-label={isOpen ? 'Close navigation menu' : 'Open navigation menu'}
-          aria-controls="mobile-navigation-menu"
-        >
-          {isOpen ? <X size={18} /> : <Menu size={18} />}
-        </button>
+          {/* Centre Zone: Live Split-Flap IST Clock */}
+          <div
+            className="hidden lg:flex justify-self-center items-center justify-center gap-1 xl:gap-1.5 px-4"
+            title="Current time (IST / UTC+5:30)"
+            aria-label={`Current IST time ${istParts.hours}:${istParts.minutes}:${istParts.seconds}`}
+          >
+            <FlipUnit value={istParts.hours} />
+            <span className="font-mono font-bold text-sm text-ink-primary" aria-hidden="true">:</span>
+            <FlipUnit value={istParts.minutes} />
+            <span className="font-mono font-bold text-sm text-ink-primary" aria-hidden="true">:</span>
+            <FlipUnit value={istParts.seconds} />
+            <span className="ml-1.5 font-mono text-xs font-semibold text-ink-muted tracking-wider">
+              IST
+            </span>
+          </div>
+
+          {/* Right Zone: Navigation Links (Desktop) */}
+          <div
+            {...navHighlight.getContainerProps()}
+            className="relative hidden md:flex justify-self-end items-stretch divide-x divide-rule border-l border-rule bg-paper"
+          >
+            <SlidingHighlightBackdrop
+              activeIndex={navHighlight.activeIndex}
+              rect={navHighlight.rect}
+              shouldGlide={navHighlight.shouldGlide}
+              highlightClassName="bg-chartreuse"
+            />
+
+            {navItems.map((item, idx) => {
+              const isActive = activeSection === item.id
+              const isHighlighted = navHighlight.activeIndex === idx
+              const itemProps = navHighlight.getItemProps(idx)
+              return (
+                <button
+                  key={item.id}
+                  ref={itemProps.ref}
+                  onPointerEnter={itemProps.onPointerEnter}
+                  onClick={() => handleNavClick(item.id)}
+                  className={`relative z-10 px-3.5 xl:px-4 flex items-center uppercase tracking-wider bg-transparent transition-colors duration-300 motion-reduce:transition-none whitespace-nowrap ${
+                    isActive
+                      ? 'text-ink-primary font-semibold'
+                      : isHighlighted
+                        ? 'text-ink-primary'
+                        : 'text-ink-muted hover:text-ink-primary'
+                  }`}
+                  aria-current={isActive ? 'page' : undefined}
+                >
+                  {item.label}
+                </button>
+              )
+            })}
+          </div>
+
+          {/* Mobile Menu Toggle */}
+          <button
+            onClick={() => setIsOpen(!isOpen)}
+            className="md:hidden justify-self-end flex items-center gap-2 px-4 border-l border-rule text-ink-primary hover:bg-paper-elevated transition-colors duration-150 uppercase tracking-wider"
+            aria-expanded={isOpen}
+            aria-label={isOpen ? 'Close navigation menu' : 'Open navigation menu'}
+            aria-controls="mobile-navigation-menu"
+          >
+            <span>{isOpen ? 'CLOSE' : 'MENU'}</span>
+            {isOpen ? <X size={16} /> : <Menu size={16} />}
+          </button>
+        </nav>
+
+        {/* Mobile Menu Dropdown */}
+        {isOpen && (
+          <div
+            id="mobile-navigation-menu"
+            className="md:hidden border-x border-t border-ink-primary bg-paper divide-y divide-rule font-mono text-xs"
+          >
+            {navItems.map((item) => {
+              const isActive = activeSection === item.id
+              return (
+                <button
+                  key={item.id}
+                  onClick={() => handleNavClick(item.id)}
+                  className={`flex items-center justify-between w-full px-5 py-3 text-left uppercase tracking-wider transition-colors duration-150 ${
+                    isActive
+                      ? 'bg-chartreuse text-ink-primary font-semibold'
+                      : 'text-ink-primary hover:bg-paper-elevated'
+                  }`}
+                  aria-current={isActive ? 'page' : undefined}
+                >
+                  <span>{item.label}</span>
+                  {isActive && <span>ACTIVE</span>}
+                </button>
+              )
+            })}
+          </div>
+        )}
       </div>
 
-      {/* Mobile Menu Dropdown */}
-      {isOpen && (
-        <div
-          id="mobile-navigation-menu"
-          className="md:hidden border-b border-[#2B332B] bg-[#0E130E] px-5 py-3 space-y-1 font-mono text-sm shadow-xl"
-        >
-          {navItems.map((item) => {
-            const isActive = activeSection === item.id
-            return (
-              <button
-                key={item.id}
-                onClick={() => handleNavClick(item.id)}
-                className={`flex items-center justify-between w-full px-3 py-2 rounded text-left transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#C7F36B] ${
-                  isActive
-                    ? 'bg-[#171C17] text-[#C7F36B] font-medium'
-                    : 'text-[#A5ADA4] hover:bg-[#111511] hover:text-[#F4F5F2]'
-                }`}
-                aria-current={isActive ? 'page' : undefined}
-              >
-                <span>{item.label}</span>
-                {isActive && <span className="text-xs text-[#C7F36B]">●</span>}
-              </button>
-            )
-          })}
-        </div>
-      )}
-    </nav>
+      {/* Scroll Progress Indicator along header bottom */}
+      <div
+        className="h-[3px] bg-chartreuse border-t border-ink-primary/20 transition-[width] duration-75"
+        style={{ width: `${scrollProgress}%` }}
+        aria-hidden="true"
+      />
+    </header>
   )
 }
 

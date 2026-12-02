@@ -1,228 +1,238 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap');
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 :root {
-  --bg-color: #0A0D0C;
-  --surface-primary: #111511;
-  --surface-elevated: #171C17;
-  --text-primary: #F4F5F2;
-  --text-secondary: #A5ADA4;
-  --text-muted: #747D73;
-  --border-color: #2B332B;
-  --accent-lime: #C7F36B;
+  --bg-paper: #ECECE6;
+  --surface-paper: #E3E3DC;
+  --ink-primary: #0F0F0E;
+  --ink-secondary: #3A3A36;
+  --ink-muted: #575750;
+  --rule-hairline: #B8B8B0;
+  --accent-chartreuse: #D6FF2B;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 @layer base {
   html {
+    color-scheme: light;
     scroll-behavior: smooth;
-    background-color: #0A0D0C;
-    color: #F4F5F2;
+    background-color: var(--bg-paper);
+    color: var(--ink-primary);
+    accent-color: var(--ink-primary);
+    scrollbar-color: #B8B8B0 var(--bg-paper);
+    scrollbar-width: thin;
   }
 
-  /* Clear sticky navbar on section navigation */
   section[id] {
-    scroll-margin-top: 5rem;
+    scroll-margin-top: 4.5rem;
   }
 
   body {
-    @apply antialiased font-sans selection:bg-[#C7F36B] selection:text-[#0A0D0C];
-    background-color: #0A0D0C;
-    color: #F4F5F2;
+    @apply antialiased font-sans bg-paper text-ink-primary selection:bg-chartreuse selection:text-ink-primary;
     min-height: 100vh;
-    font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+    caret-color: var(--ink-primary);
   }
 
-  /* Headings */
   h1, h2, h3, h4, h5, h6 {
-    @apply font-semibold tracking-tight text-[#F4F5F2];
-    letter-spacing: -0.025em;
+    @apply font-semibold text-ink-primary;
+    letter-spacing: -0.03em;
+    text-wrap: balance;
   }
 
   p {
-    @apply text-[#A5ADA4] leading-relaxed;
+    @apply text-ink-secondary leading-relaxed;
+    text-wrap: pretty;
   }
 
-  /* Keyboard focus-visible */
+  a {
+    text-underline-offset: 0.2em;
+  }
+
   :focus-visible {
-    @apply outline-none ring-2 ring-[#C7F36B] ring-offset-2 ring-offset-[#0A0D0C];
+    @apply outline-2 outline-offset-2 outline-ink-primary;
   }
 }
 
 @layer components {
-  /* Reusable Section Padding */
-  .section-container {
-    @apply max-w-5xl mx-auto px-5 sm:px-8 lg:px-12 py-16 md:py-24;
+  .ledger-container {
+    @apply max-w-6xl mx-auto px-4 sm:px-8;
   }
 
-  /* Engineering Lab Card */
-  .eng-card {
-    background-color: #111511;
-    border: 1px solid #2B332B;
-    border-radius: 12px;
-    transition: border-color 0.25s ease, background-color 0.25s ease, transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease;
+  .ledger-tag {
+    @apply inline-flex items-center px-2.5 py-1 text-xs font-mono bg-paper-elevated text-ink-primary border border-rule;
+    transition: background-color 140ms var(--ease-out), color 140ms var(--ease-out), border-color 140ms var(--ease-out);
   }
 
-  .eng-card:hover {
-    border-color: #3D4A3D;
-    background-color: #141914;
-    transform: translateY(-3px);
-    box-shadow: 0 12px 28px -10px rgba(0, 0, 0, 0.5);
+  .btn-ledger-primary {
+    @apply inline-flex items-center justify-center gap-2 px-5 py-3 text-xs font-mono uppercase tracking-wider font-semibold bg-ink-primary text-paper border border-ink-primary;
+    transition: background-color 150ms var(--ease-out), color 150ms var(--ease-out);
   }
 
-  .eng-card-elevated {
-    background-color: #171C17;
-    border: 1px solid #2B332B;
-    border-radius: 12px;
-    transition: border-color 0.25s ease, transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+  .btn-ledger-secondary {
+    @apply inline-flex items-center justify-center gap-2 px-5 py-3 text-xs font-mono uppercase tracking-wider font-medium bg-paper text-ink-primary border border-ink-primary;
+    transition: background-color 150ms var(--ease-out), color 150ms var(--ease-out);
   }
 
-  .eng-card-elevated:hover {
-    border-color: #3D4A3D;
-    transform: translateY(-2px);
+  .ledger-row-interactive {
+    transition: background-color 150ms var(--ease-out), color 150ms var(--ease-out);
   }
 
-  /* Eyebrow Label */
-  .eyebrow {
-    @apply inline-flex items-center gap-2 font-mono text-xs uppercase tracking-wider font-medium text-[#C7F36B];
+  .stamp-badge {
+    background-color: #0F0F0E;
+    color: #ECECE6;
+    box-shadow: 4px 4px 0 #D6FF2B;
   }
 
-  /* Monospace Metadata Tag */
-  .tech-tag {
-    @apply inline-flex items-center px-2.5 py-1 rounded-md text-xs font-mono font-normal;
-    background-color: #171C17;
-    color: #A5ADA4;
-    border: 1px solid #2B332B;
-    transition: border-color 0.15s ease, color 0.15s ease;
+  /* Retrieval trace & Work comparison bars */
+  .trace-bar {
+    transform-origin: left;
+    transition-property: transform;
+    transition-timing-function: ease-out;
   }
 
-  .tech-tag:hover {
-    border-color: #3D4A3D;
-    color: #F4F5F2;
+  .mark-letter {
+    display: inline-block;
+    transform: translateY(105%);
+    animation: mark-rise 0.9s cubic-bezier(0.16, 0.9, 0.2, 1) forwards;
+    animation-delay: calc(var(--i) * 80ms);
   }
 
-  /* Primary Button */
-  .btn-primary {
-    @apply inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg text-sm font-semibold tracking-tight transition-all duration-200;
-    background-color: #C7F36B;
-    color: #0A0D0C;
-  }
-
-  .btn-primary:hover {
-    background-color: #D6F78A;
-    transform: translateY(-1px);
-    box-shadow: 0 4px 14px -2px rgba(199, 243, 107, 0.35);
-  }
-
-  .btn-primary:active {
-    transform: translateY(0);
-  }
-
-  /* Secondary Button */
-  .btn-secondary {
-    @apply inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg text-sm font-medium tracking-tight transition-all duration-200;
-    background-color: #111511;
-    color: #F4F5F2;
-    border: 1px solid #2B332B;
-  }
-
-  .btn-secondary:hover {
-    background-color: #171C17;
-    border-color: #3D4A3D;
-    color: #F4F5F2;
-    transform: translateY(-1px);
-  }
-
-  .btn-secondary:active {
-    transform: translateY(0);
-  }
-
-  /* Subtle Section Divider */
-  .section-divider {
-    @apply w-full h-px my-12;
-    background: linear-gradient(90deg, transparent, #2B332B 20%, #2B332B 80%, transparent);
-  }
-
-  /* Backward compatibility classes */
-  .glass-panel {
-    background-color: #111511;
-    border: 1px solid #2B332B;
-    border-radius: 12px;
-  }
-
-  .section-glass {
-    background-color: #111511;
-    border: 1px solid #2B332B;
-    border-radius: 12px;
-    padding: 1.5rem;
-  }
-
-  @media (min-width: 768px) {
-    .section-glass {
-      padding: 2.25rem;
+  @keyframes mark-rise {
+    to {
+      transform: none;
     }
   }
 
-  .glass-card {
-    background-color: #171C17;
-    border: 1px solid #2B332B;
-    border-radius: 10px;
-    padding: 1.25rem;
+  .metric-bar {
+    transform-origin: left;
+    transition: transform 700ms var(--ease-out);
   }
 
-  .pill-glow {
-    @apply tech-tag;
+  .gauge-fill {
+    transition: width 500ms var(--ease-out), background-color 200ms var(--ease-out);
   }
 
-  .terminal-label {
-    @apply eyebrow;
+  /* Subtle archival paper stock for the IEEE publication sheet */
+  .paper-sheet {
+    background-color: #F0F0EA;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)' opacity='0.014'/%3E%3C/svg%3E");
+    transition: background-color 360ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .paper-sheet:hover {
+    background-color: #EFF2DF;
+  }
+
+  .entry-fade {
+    animation: entry-fade-in 260ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .marker-wipe {
+    transition-property: clip-path;
+    transition-duration: 460ms;
+    transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  @keyframes entry-fade-in {
+    from {
+      opacity: 0.45;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  .flip-card {
+    perspective: 240px;
+  }
+
+  .flip-top {
+    transform-origin: bottom center;
+    backface-visibility: hidden;
+    animation: flip-top-fold 160ms ease-in forwards;
+  }
+
+  .flip-bottom {
+    transform-origin: top center;
+    backface-visibility: hidden;
+    transform: rotateX(90deg);
+    animation: flip-bottom-unfold 160ms 160ms ease-out forwards;
+  }
+
+  @keyframes flip-top-fold {
+    0% {
+      transform: rotateX(0deg);
+      opacity: 1;
+    }
+    99% {
+      opacity: 1;
+    }
+    100% {
+      transform: rotateX(-90deg);
+      opacity: 0;
+    }
+  }
+
+  @keyframes flip-bottom-unfold {
+    0% {
+      transform: rotateX(90deg);
+    }
+    100% {
+      transform: rotateX(0deg);
+    }
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .ledger-tag:hover {
+      @apply bg-ink-primary text-paper border-ink-primary;
+    }
+
+    .btn-ledger-primary:hover {
+      @apply bg-chartreuse text-ink-primary;
+    }
+
+    .btn-ledger-secondary:hover {
+      @apply bg-ink-primary text-paper;
+    }
+
+    .ledger-row-interactive:hover {
+      @apply bg-ink-primary text-paper;
+    }
   }
 }
 
-/* ─── Premium Scroll Reveal System ─── */
-/* Default safe baseline: Elements are 100% visible */
-.reveal-on-scroll {
-  opacity: 1;
-  transform: translateY(0);
-}
-
-/* Progressive enhancement: when JavaScript enables reveal mode */
-.reveal-ready .reveal-on-scroll {
-  opacity: 0;
-  transform: translateY(18px);
-  transition: opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1),
-              transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
-  will-change: opacity, transform;
-}
-
-.reveal-ready .reveal-on-scroll.is-revealed {
-  opacity: 1;
-  transform: translateY(0);
-}
-
-/* Restrained Stagger Delays */
-.reveal-ready .stagger-1 { transition-delay: 40ms; }
-.reveal-ready .stagger-2 { transition-delay: 80ms; }
-.reveal-ready .stagger-3 { transition-delay: 120ms; }
-
-/* Accessible Reduced Motion Rules */
 @media (prefers-reduced-motion: reduce) {
   html {
-    scroll-behavior: auto !important;
+    scroll-behavior: auto;
   }
 
-  .reveal-ready .reveal-on-scroll {
-    opacity: 1 !important;
-    transform: none !important;
-    transition: none !important;
+  .mark-letter {
+    animation: none;
+    transform: none;
   }
 
-  *, *::before, *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
+  .trace-bar,
+  .metric-bar,
+  .gauge-fill,
+  .paper-sheet {
+    transition: none;
+  }
+
+  .entry-fade {
+    animation: none;
+  }
+
+  .marker-wipe {
+    transition: none;
+  }
+
+  .flip-top {
+    display: none;
+  }
+
+  .flip-bottom {
+    animation: none;
+    transform: none;
   }
 }

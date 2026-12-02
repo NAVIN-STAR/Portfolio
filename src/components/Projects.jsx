@@ -1,296 +1,659 @@
-import { Github, ArrowUpRight, CheckCircle2, Cpu } from 'lucide-react'
+import { useState, useEffect, useRef } from 'react'
+import { useSlidingHighlight, SlidingHighlightBackdrop } from './SlidingHighlight'
+
+const DEBATE_TOPICS = [
+  {
+    id: 'microservices',
+    label: 'Microservices',
+    prompt: 'Should a three-person startup begin with microservices?',
+    script: [
+      {
+        node: 'optimist',
+        round: 1,
+        text: 'Microservices give each team independent deploys and scaling from day one, so we ship faster as we grow.',
+      },
+      {
+        node: 'critic',
+        round: 1,
+        text: 'Premature. Three engineers would carry network hops, tracing and deploy overhead for scale they do not have yet.',
+      },
+      {
+        node: 'judge',
+        round: 1,
+        text: 'Cost concern holds, boundary argument holds. Not yet aligned.',
+        score: 0.61,
+      },
+      {
+        node: 'optimist',
+        round: 2,
+        text: 'Fair. Start as a modular monolith with hard module boundaries, and split a service out when load demands it.',
+      },
+      {
+        node: 'critic',
+        round: 2,
+        text: 'Agreed on that path. The open gap is a concrete trigger for the first split, like a team size or a scaling limit.',
+      },
+      {
+        node: 'judge',
+        round: 2,
+        text: 'Both sides converge: boundaries first, split on a measured trigger.',
+        score: 0.88,
+      },
+    ],
+  },
+  {
+    id: 'hybrid-rag',
+    label: 'Hybrid RAG vs Fine-tune',
+    prompt: 'Should policy QA start with fine-tuning instead of hybrid RAG?',
+    script: [
+      {
+        node: 'optimist',
+        round: 1,
+        text: 'Fine-tuning bakes domain terminology into model weights, cutting prompt length on recurring policy queries.',
+      },
+      {
+        node: 'critic',
+        round: 1,
+        text: 'Weights go stale whenever a policy changes, and retraining cannot attach verifiable source chunk citations.',
+      },
+      {
+        node: 'judge',
+        round: 1,
+        text: 'Weight fluency helps tone, but freshness and citations remain unaddressed.',
+        score: 0.58,
+      },
+      {
+        node: 'optimist',
+        round: 2,
+        text: 'Fair. Keep facts in BM25 + dense retrieval with cross-encoder reranking, and reserve tuning for output format.',
+      },
+      {
+        node: 'critic',
+        round: 2,
+        text: 'Agreed. Ground dynamic knowledge in the retrieval index and only tune behavior once recall plateaus.',
+      },
+      {
+        node: 'judge',
+        round: 2,
+        text: 'Converged: retrieve changing knowledge, tune only stable behavior.',
+        score: 0.91,
+      },
+    ],
+  },
+  {
+    id: 'async-fastapi',
+    label: 'AsyncIO vs Workers',
+    prompt: 'Can AsyncIO alone handle heavy PDF parsing inside FastAPI?',
+    script: [
+      {
+        node: 'optimist',
+        round: 1,
+        text: 'Single-process AsyncIO handles thousands of concurrent LLM network waits with near-zero thread overhead.',
+      },
+      {
+        node: 'critic',
+        round: 1,
+        text: 'CPU-bound PDF layout parsing blocks the event loop, stalling health checks and SSE streams for every user.',
+      },
+      {
+        node: 'judge',
+        round: 1,
+        text: 'Workload split holds: I/O waits benefit, CPU parsing blocks.',
+        score: 0.64,
+      },
+      {
+        node: 'optimist',
+        round: 2,
+        text: 'Right. Keep token streaming on the event loop and offload CPU parsing to a bounded ThreadPoolExecutor or worker.',
+      },
+      {
+        node: 'critic',
+        round: 2,
+        text: 'Agreed. Isolating heavy parsing keeps p95 API latency predictable under bursty document uploads.',
+      },
+      {
+        node: 'judge',
+        round: 2,
+        text: 'Converged: async event loop for I/O, bounded pools for CPU work.',
+        score: 0.87,
+      },
+    ],
+  },
+]
+
+const NEXT_EDGE = {
+  optimist: 'critic',
+  critic: 'judge',
+}
+
+const NODE_META = [
+  { id: 'optimist', name: 'Optimist', subtitle: 'Argues for' },
+  { id: 'critic', name: 'Critic', subtitle: 'Argues against' },
+  { id: 'judge', name: 'Judge', subtitle: 'Scores and decides' },
+]
+
+const SPECS = [
+  {
+    title: 'Hexagonal core',
+    detail: 'Debate rules stay separate from LLM providers through shared ports.',
+  },
+  {
+    title: 'Ollama or Groq',
+    detail: 'Swap local and cloud models at runtime with no code changes.',
+  },
+  {
+    title: 'SSE streaming',
+    detail: 'Token-level streaming, first token under 100 ms.',
+  },
+  {
+    title: 'Deterministic CI',
+    detail: 'Mock adapters make every GitHub Actions run repeatable.',
+  },
+]
+
+const IDLE_STATE = {
+  node: 'start',
+  round: 0,
+  consensus_score: 0,
+  decision: 'IDLE',
+  next_edge: 'optimist',
+}
+
+function getCompletedMessages(script) {
+  return script.reduce(
+    (acc, step) => {
+      acc[step.node].push({ round: step.round, text: step.text })
+      return acc
+    },
+    { optimist: [], critic: [], judge: [] }
+  )
+}
+
+function getNodeSnapshot(topic, nodeId) {
+  const judgeScores = topic.script
+    .filter((step) => step.node === 'judge' && step.score !== undefined)
+    .map((step) => step.score)
+  const round1Score = judgeScores[0] ?? 0.6
+  const finalScore = judgeScores[judgeScores.length - 1] ?? 0.88
+
+  if (nodeId === 'optimist') {
+    return {
+      score: round1Score,
+      state: {
+        node: 'optimist',
+        round: 2,
+        consensus_score: round1Score,
+        decision: 'CONTINUE',
+        next_edge: 'critic',
+      },
+    }
+  }
+  if (nodeId === 'critic') {
+    return {
+      score: round1Score,
+      state: {
+        node: 'critic',
+        round: 2,
+        consensus_score: round1Score,
+        decision: 'CONTINUE',
+        next_edge: 'judge',
+      },
+    }
+  }
+  return {
+    score: finalScore,
+    state: {
+      node: 'judge',
+      round: 2,
+      consensus_score: finalScore,
+      decision: 'TERMINATE_CONSENSUS',
+      next_edge: '__end__',
+    },
+  }
+}
 
 const Projects = () => {
-  const caseStudies = [
-    {
-      id: 'multi-agent-debate',
-      title: 'Multi-Agent Debate System',
-      category: 'Autonomous Multi-Agent AI & Distributed Backend',
-      type: 'Production Open-Source System',
-      liveUrl: 'https://debate.nabinlabs.in',
-      liveLabel: 'debate.nabinlabs.in',
-      githubUrl: 'https://github.com/navin-star/Multi_Agent_Debate',
-      githubLabel: 'navin-star/Multi_Agent_Debate',
-      summary:
-        'An autonomous multi-agent consensus engine designed to eliminate single-model hallucinations and unilateral bias through structured adversarial debate.',
-      problem:
-        'Standard single-prompt LLM interactions often produce one-sided hallucinations and lack self-correcting critique mechanisms. Hardcoded sequential chains fail to terminate intelligently or dynamically evaluate argument cogency.',
-      architecture:
-        'Built with LangGraph state graphs orchestrating 3 autonomous personas: an Optimist agent arguing pro, a Critic agent challenging premises, and an impartial Judge agent weighing argument validity against predefined rubrics and issuing round-based termination decisions.',
-      keyDecisions: [
-        'Hexagonal Architecture: Decoupled domain debate logic from external LLM infrastructure through shared port interfaces.',
-        'Zero-Code-Change Model Swapping: Implemented pluggable Ollama (local) and Groq (cloud) provider adapters with runtime Dependency Injection.',
-        'Real-time Streaming: Implemented FastAPI Server-Sent Events (SSE) to push token-level agent deliberations to the client with sub-100ms first-token latency.',
-        'CI/CD & Containerization: Shipped via Docker Compose with automated GitHub Actions testing and linting pipelines.',
-      ],
-      outcomes: [
-        'Shipped live to production at debate.nabinlabs.in.',
-        'Demonstrated automated consensus convergence across multi-turn debates.',
-        'Complete test suite with mock adapters ensuring 100% deterministic CI testing.',
-      ],
-      tech: [
-        'LangGraph',
-        'FastAPI (SSE)',
-        'Agentic AI',
-        'Hexagonal Architecture',
-        'Docker Compose',
-        'GitHub Actions CI',
-        'Ollama Adapter',
-        'Groq Adapter',
-        'Dependency Injection',
-        'Python 3.11',
-      ],
-      diagram: 'tri-agent',
-    },
-    {
-      id: 'enterprise-rag-pipeline',
-      title: 'Enterprise Document Intelligence & Hybrid RAG',
-      category: 'High-Throughput Ingestion & Retrieval Engineering',
-      type: 'Enterprise Production System (Carelon)',
-      summary:
-        'A resilient enterprise document ingestion and hybrid retrieval architecture for multi-format knowledge bases serving high-precision Q&A.',
-      problem:
-        'Heterogeneous enterprise files (PDF tables, DOCX headers, Markdown documents) suffered from 81% ingestion accuracy due to parser fragmentation, while standard dense vector search suffered high retrieval latency (125ms) and poor keyword precision (71%).',
-      architecture:
-        'Engineered an asynchronous multi-stage parsing pipeline leveraging SentenceTransformers for dense semantic representation combined with BM25 sparse keyword indices, followed by a Cross-Encoder reranking pass to re-score candidate chunks before LLM synthesis.',
-      keyDecisions: [
-        'Hybrid Dense-Sparse Fusion: Merged semantic vector similarity with lexical BM25 matching to handle specialized domain terminology and acronyms.',
-        'Cross-Encoder Reranker: Applied a localized cross-encoder stage on top-k candidates, filtering out false-positive vector neighbors prior to context assembly.',
-        'Multi-Format Streaming Parser: Standardized custom chunking strategies per document MIME type with metadata extraction.',
-      ],
-      outcomes: [
-        'Ingestion accuracy elevated from 81% to 96% across complex enterprise documents.',
-        'End-to-end retrieval latency slashed by 64% (from 125ms to 45ms).',
-        'Retrieval precision boosted from 71% to 93%, directly improving final response truthfulness.',
-      ],
-      tech: [
-        'Hybrid Retrieval',
-        'Cross-Encoder Reranking',
-        'SentenceTransformers',
-        'BM25 Sparse Search',
-        'Vector DB',
-        'FastAPI',
-        'Document Ingestion',
-        'Python AsyncIO',
-      ],
-      diagram: null,
-    },
-    {
-      id: 'ideaflux-duplicate-detection',
-      title: 'IdeaFlux: Context-Aware Semantic Duplicate Detection',
-      category: 'Decision Intelligence & Automated Workflow Screening',
-      type: 'Enterprise Production System (Carelon)',
-      summary:
-        'A continuous screening and triage system detecting duplicate innovation submissions against historical corporate repositories.',
-      problem:
-        'Managing thousands of incoming employee proposals required exhaustive human triage to filter out redundant submissions, creating a severe operational bottleneck in review cycles.',
-      architecture:
-        'Architected a context-aware RAG screening engine that embeds novel submissions, retrieves semantic neighbors from the institutional corpus, evaluates contextual overlap against calibrated thresholds, and generates structured similarity rationales.',
-      keyDecisions: [
-        'Contextual Screening Engine: Moved beyond cosine distance alone by prompting a verified evaluation model with retrieved candidate pairs to confirm actual novelty.',
-        'Human-in-the-Loop Triage: Designed a three-tier decision funnel (Definite Duplicate, Ambiguous Edge Case, Novel Idea) routing only uncertain cases to humans.',
-      ],
-      outcomes: [
-        'Cut manual review workload by ~87.5% across production workloads.',
-        'Auto-resolved 350 out of 400 test-set submissions without human intervention.',
-        'Successfully deployed to continuously screen incoming enterprise proposals.',
-      ],
-      tech: [
-        'Context-Aware RAG',
-        'Semantic Embeddings',
-        'Automated Screening',
-        'Human-in-the-Loop',
-        'Decision Logic',
-        'FastAPI',
-        'Enterprise Knowledge Base',
-      ],
-      diagram: null,
-    },
-  ]
+  const [activeTopicId, setActiveTopicId] = useState(DEBATE_TOPICS[0].id)
+  const [messages, setMessages] = useState({ optimist: [], critic: [], judge: [] })
+  const [activeNode, setActiveNode] = useState(null)
+  const [streamingTarget, setStreamingTarget] = useState(null)
+  const [round, setRound] = useState(0)
+  const [score, setScore] = useState(0)
+  const [graphState, setGraphState] = useState(IDLE_STATE)
+  const [isRunning, setIsRunning] = useState(false)
+  const [hasPlayedOnce, setHasPlayedOnce] = useState(false)
+
+  const debateIdRef = useRef(0)
+  const agentsRef = useRef(null)
+  const autoPlayedRef = useRef(false)
+  const agentHighlight = useSlidingHighlight()
+  const specsHighlight = useSlidingHighlight()
+
+  const activeTopicIdx = Math.max(
+    0,
+    DEBATE_TOPICS.findIndex((topic) => topic.id === activeTopicId)
+  )
+  const activeTopic = DEBATE_TOPICS[activeTopicIdx]
+  const topicTabsHighlight = useSlidingHighlight({ persistentIndex: activeTopicIdx })
+
+  const runDebate = (topic = activeTopic) => {
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const id = ++debateIdRef.current
+
+    if (prefersReducedMotion) {
+      const snapshot = getNodeSnapshot(topic, 'judge')
+      setMessages(getCompletedMessages(topic.script))
+      setActiveNode('judge')
+      setStreamingTarget(null)
+      setRound(2)
+      setScore(snapshot.score)
+      setGraphState(snapshot.state)
+      setIsRunning(false)
+      setHasPlayedOnce(true)
+      return
+    }
+
+    const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+
+    setMessages({ optimist: [], critic: [], judge: [] })
+    setActiveNode(null)
+    setStreamingTarget(null)
+    setRound(0)
+    setScore(0)
+    setGraphState(IDLE_STATE)
+    setIsRunning(true)
+
+    ;(async () => {
+      let latestScore = 0
+
+      for (const step of topic.script) {
+        if (debateIdRef.current !== id) return
+
+        setActiveNode(step.node)
+        setRound(step.round)
+        setGraphState({
+          node: step.node,
+          round: step.round,
+          consensus_score: latestScore,
+          decision: 'CONTINUE',
+          next_edge: NEXT_EDGE[step.node] || '…',
+        })
+
+        setMessages((prev) => ({
+          ...prev,
+          [step.node]: [...prev[step.node], { round: step.round, text: '' }],
+        }))
+        setStreamingTarget({ node: step.node, round: step.round })
+
+        const tokens = step.text.match(/\S+\s*/g) || []
+        let accumulated = ''
+        for (const token of tokens) {
+          if (debateIdRef.current !== id) return
+          accumulated += token
+          setMessages((prev) => {
+            const list = [...prev[step.node]]
+            list[list.length - 1] = { round: step.round, text: accumulated }
+            return { ...prev, [step.node]: list }
+          })
+          await sleep(30)
+        }
+
+        if (debateIdRef.current !== id) return
+        setStreamingTarget(null)
+
+        if (step.score !== undefined) {
+          latestScore = step.score
+          setScore(step.score)
+          const done = step.score >= 0.85
+          setGraphState({
+            node: step.node,
+            round: step.round,
+            consensus_score: step.score,
+            decision: done ? 'TERMINATE_CONSENSUS' : 'CONTINUE',
+            next_edge: done ? '__end__' : 'optimist',
+          })
+        }
+
+        await sleep(step.score !== undefined ? 220 : 120)
+      }
+
+      if (debateIdRef.current === id) {
+        setIsRunning(false)
+        setHasPlayedOnce(true)
+      }
+    })()
+  }
+
+  useEffect(() => {
+    const el = agentsRef.current
+    if (!el) return
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting && !autoPlayedRef.current) {
+            autoPlayedRef.current = true
+            runDebate(DEBATE_TOPICS[0])
+            observer.disconnect()
+          }
+        })
+      },
+      { threshold: 0.35 }
+    )
+
+    observer.observe(el)
+    return () => {
+      debateIdRef.current++
+      observer.disconnect()
+    }
+  }, [])
+
+  const handleSelectTopic = (topic) => {
+    autoPlayedRef.current = true
+    setActiveTopicId(topic.id)
+    runDebate(topic)
+  }
+
+  const inspectNode = (nodeId) => {
+    autoPlayedRef.current = true
+    debateIdRef.current++
+    setIsRunning(false)
+    setStreamingTarget(null)
+    setHasPlayedOnce(true)
+    setMessages(getCompletedMessages(activeTopic.script))
+    const snapshot = getNodeSnapshot(activeTopic, nodeId)
+    setActiveNode(nodeId)
+    setRound(2)
+    setScore(snapshot.score)
+    setGraphState(snapshot.state)
+  }
+
+  const consensusReached = score >= 0.85
 
   return (
-    <section id="projects" className="py-20 md:py-28 bg-[#0A0D0C] border-t border-[#2B332B]">
-      <div className="max-w-5xl mx-auto px-5 sm:px-8">
+    <section id="projects" className="bg-paper border-t border-ink-primary">
+      <div className="ledger-container py-16 sm:py-20">
         {/* Section Header */}
-        <div className="mb-12 reveal-on-scroll">
-          <div className="eyebrow mb-3">
-            <span>// 03. CASE STUDIES</span>
-          </div>
-          <h2 className="text-2xl sm:text-4xl font-bold tracking-tight text-[#F4F5F2] mb-3">
-            Featured Technical Projects
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-end mb-12">
+          <h2 className="lg:col-span-8 font-display font-black text-[clamp(2.4rem,6vw,5rem)] tracking-[-0.045em] leading-[0.95] text-ink-primary">
+            My multi-agent debate system.
           </h2>
-          <p className="text-[#A5ADA4] text-base max-w-2xl">
-            In-depth architecture, technical decisions, and verifiable outcomes across agentic orchestration, high-precision RAG systems, and backend infrastructure.
+          <p className="lg:col-span-4 font-sans text-[15px] text-ink-muted leading-relaxed">
+            An independent open-source project, live in production at debate.nabinlabs.in.
           </p>
         </div>
 
-        {/* Case Studies List */}
-        <div className="space-y-10">
-          {caseStudies.map((project, index) => (
-            <article
-              key={project.id}
-              className={`reveal-on-scroll stagger-${index + 1} border border-[#2B332B] bg-[#111511] rounded-xl p-6 sm:p-8 lg:p-10 transition-all duration-300 ease-out hover:-translate-y-1 hover:border-[#3D4A3D] hover:shadow-[0_12px_28px_-8px_rgba(0,0,0,0.6)] focus-within:border-[#C7F36B]/50`}
+        {/* Browser Window Frame */}
+        <div className="border border-ink-primary bg-paper">
+          {/* Window Title Bar */}
+          <div className="flex flex-wrap items-center gap-3 px-3.5 py-2.5 border-b border-ink-primary bg-paper-elevated">
+            <span className="hidden md:flex items-center gap-1.5" aria-hidden="true">
+              <i className="w-2.5 h-2.5 border border-ink-primary rounded-full block" />
+              <i className="w-2.5 h-2.5 border border-ink-primary rounded-full block" />
+              <i className="w-2.5 h-2.5 border border-ink-primary rounded-full block" />
+            </span>
+
+            <span className="flex-1 min-w-0 font-mono text-[13px] border border-ink-primary bg-paper px-2.5 py-1 flex items-center gap-2 whitespace-nowrap overflow-hidden text-ellipsis">
+              <span
+                className="w-2.5 h-2.5 rounded-full bg-chartreuse border border-ink-primary shrink-0 animate-pulse motion-reduce:animate-none"
+                aria-hidden="true"
+              />
+              <span className="truncate">debate.nabinlabs.in</span>
+            </span>
+
+            <a
+              href="https://debate.nabinlabs.in"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-sans font-semibold text-[13px] border border-ink-primary px-2.5 py-1 bg-paper text-ink-primary hover:bg-chartreuse transition-colors duration-150 no-underline"
             >
-              {/* Header Bar */}
-              <div className="flex flex-col md:flex-row md:items-start justify-between gap-4 pb-6 border-b border-[#2B332B]">
-                <div>
-                  <div className="flex flex-wrap items-center gap-2.5 mb-2">
-                    <span className="font-mono text-xs text-[#C7F36B] uppercase tracking-wider font-medium">
-                      {project.category}
-                    </span>
-                    <span className="text-[#747D73] text-xs">•</span>
-                    <span className="font-mono text-xs text-[#747D73]">
-                      {project.type}
-                    </span>
-                  </div>
-                  <h3 className="text-xl sm:text-2xl font-bold text-[#F4F5F2]">
-                    {project.title}
-                  </h3>
-                </div>
+              Open live
+            </a>
+            <a
+              href="https://github.com/navin-star/Multi_Agent_Debate"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-sans font-semibold text-[13px] border border-ink-primary px-2.5 py-1 bg-paper text-ink-primary hover:bg-chartreuse transition-colors duration-150 no-underline"
+            >
+              Source
+            </a>
+          </div>
 
-                {/* Action Links */}
-                {(project.liveUrl || project.githubUrl) && (
-                  <div className="flex items-center gap-3 shrink-0 pt-1">
-                    {project.liveUrl && (
-                      <a
-                        href={project.liveUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="group/link inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-mono font-medium text-[#0A0D0C] bg-[#C7F36B] hover:bg-[#D6F78A] transition-colors focus-visible:ring-2 focus-visible:ring-[#C7F36B]"
-                        aria-label={`Visit live demo for ${project.title}`}
-                      >
-                        <span className="w-1.5 h-1.5 rounded-full bg-[#0A0D0C]" />
-                        <span>Live Demo</span>
-                        <ArrowUpRight size={13} className="transition-transform duration-200 group-hover/link:translate-x-0.5 group-hover/link:-translate-y-0.5" />
-                      </a>
-                    )}
-                    {project.githubUrl && (
-                      <a
-                        href={project.githubUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="group/link inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-mono font-medium text-[#F4F5F2] bg-[#171C17] border border-[#2B332B] hover:border-[#C7F36B]/50 transition-colors focus-visible:ring-2 focus-visible:ring-[#C7F36B]"
-                        aria-label={`View source code for ${project.title} on GitHub`}
-                      >
-                        <Github size={13} />
-                        <span>Source</span>
-                        <ArrowUpRight size={13} className="transition-transform duration-200 group-hover/link:translate-x-0.5 group-hover/link:-translate-y-0.5" />
-                      </a>
-                    )}
-                  </div>
-                )}
-              </div>
+          {/* Topic Switcher Bar */}
+          <div
+            role="group"
+            aria-label="Debate topics"
+            {...topicTabsHighlight.getContainerProps()}
+            className="relative grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-rule border-b border-ink-primary bg-paper text-xs"
+          >
+            <SlidingHighlightBackdrop
+              activeIndex={topicTabsHighlight.activeIndex}
+              rect={topicTabsHighlight.rect}
+              shouldGlide={topicTabsHighlight.shouldGlide}
+              highlightClassName="bg-chartreuse"
+            />
 
-              {/* Architecture Diagram for Multi-Agent System */}
-              {project.diagram === 'tri-agent' && (
-                <div className="my-6 p-4 rounded-lg bg-[#0E130E] border border-[#1F261F]">
-                  <div className="text-[11px] font-mono text-[#747D73] uppercase tracking-wider mb-3 flex items-center gap-1.5">
-                    <Cpu size={12} className="text-[#C7F36B]" />
-                    <span>LangGraph Agent State Routing Architecture</span>
-                  </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 font-mono text-xs">
-                    <div className="border border-[#2B332B] bg-[#171C17] rounded p-3">
-                      <div className="text-[#C7F36B] font-semibold mb-1 flex items-center justify-between">
-                        <span>Optimist Agent</span>
-                        <span className="text-[10px] text-[#747D73]">Node 1</span>
-                      </div>
-                      <p className="text-[11px] text-[#A5ADA4] leading-relaxed">
-                        Formulates affirmative thesis, cites premises, responds to counterarguments.
-                      </p>
-                    </div>
+            {DEBATE_TOPICS.map((topic, idx) => {
+              const isSelected = topic.id === activeTopicId
+              const isHighlighted = topicTabsHighlight.activeIndex === idx
+              const itemProps = topicTabsHighlight.getItemProps(idx)
+              return (
+                <button
+                  key={topic.id}
+                  type="button"
+                  ref={itemProps.ref}
+                  onPointerEnter={itemProps.onPointerEnter}
+                  onClick={() => handleSelectTopic(topic)}
+                  aria-pressed={isSelected}
+                  className={`relative z-10 px-3.5 py-2 text-left bg-transparent transition-colors duration-300 motion-reduce:transition-none flex items-center justify-between gap-2 focus:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ink-primary ${
+                    isSelected
+                      ? 'text-ink-primary font-semibold'
+                      : isHighlighted
+                        ? 'text-ink-primary'
+                        : 'text-ink-muted hover:text-ink-primary'
+                  }`}
+                >
+                  <span className="font-sans truncate">{topic.label}</span>
+                  <span className="font-mono text-[11px] tabular-nums shrink-0">0{idx + 1}</span>
+                </button>
+              )
+            })}
+          </div>
 
-                    <div className="border border-[#2B332B] bg-[#171C17] rounded p-3">
-                      <div className="text-[#F4F5F2] font-semibold mb-1 flex items-center justify-between">
-                        <span>Critic Agent</span>
-                        <span className="text-[10px] text-[#747D73]">Node 2</span>
-                      </div>
-                      <p className="text-[11px] text-[#A5ADA4] leading-relaxed">
-                        Stress-tests logical gaps, detects confirmation bias, presents counter-evidence.
-                      </p>
-                    </div>
+          {/* Window Content */}
+          <div className="p-5">
+            {/* Prompt & Run Trigger */}
+            <div className="flex flex-wrap items-center gap-3 mb-6">
+              <q className="font-sans text-lg sm:text-xl font-semibold text-ink-primary mr-auto [quotes:none]">
+                {activeTopic.prompt}
+              </q>
+              <button
+                type="button"
+                onClick={() => runDebate(activeTopic)}
+                disabled={isRunning}
+                className="btn-ledger-primary disabled:opacity-60 disabled:cursor-not-allowed focus:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-primary"
+              >
+                {hasPlayedOnce ? 'Run it again' : 'Run the debate'}
+              </button>
+            </div>
 
-                    <div className="border border-[#2B332B] bg-[#171C17] rounded p-3">
-                      <div className="text-[#C7F36B] font-semibold mb-1 flex items-center justify-between">
-                        <span>Judge Agent</span>
-                        <span className="text-[10px] text-[#747D73]">Evaluator</span>
-                      </div>
-                      <p className="text-[11px] text-[#A5ADA4] leading-relaxed">
-                        Applies consensus rubrics, checks round limit, routes to next turn or terminates.
-                      </p>
-                    </div>
-                  </div>
-                  <div className="mt-3 pt-2 border-t border-[#1F261F] flex items-center justify-between text-[11px] font-mono text-[#747D73]">
-                    <span>SSE Streaming Gateway ➔ Client</span>
-                    <span>Hexagonal Port Interface ➔ Ollama / Groq</span>
-                  </div>
-                </div>
-              )}
-
-              {/* Structured Body: Problem / Approach / Decisions */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 my-6 text-sm">
-                <div className="space-y-3">
-                  <h4 className="font-mono text-xs uppercase tracking-wider text-[#F4F5F2] font-semibold flex items-center gap-1.5">
-                    <span className="text-[#C7F36B]">01.</span> The Challenge
-                  </h4>
-                  <p className="text-[#A5ADA4] leading-relaxed">
-                    {project.problem}
-                  </p>
-                </div>
-
-                <div className="space-y-3">
-                  <h4 className="font-mono text-xs uppercase tracking-wider text-[#F4F5F2] font-semibold flex items-center gap-1.5">
-                    <span className="text-[#C7F36B]">02.</span> System Approach
-                  </h4>
-                  <p className="text-[#A5ADA4] leading-relaxed">
-                    {project.architecture}
-                  </p>
-                </div>
-              </div>
-
-              {/* Key Technical Decisions */}
-              <div className="my-6 pt-5 border-t border-[#2B332B]">
-                <h4 className="font-mono text-xs uppercase tracking-wider text-[#F4F5F2] font-semibold mb-3 flex items-center gap-1.5">
-                  <span className="text-[#C7F36B]">03.</span> Architecture & Implementation Highlights
-                </h4>
-                <ul className="space-y-2 text-sm">
-                  {project.keyDecisions.map((decision, dIdx) => (
-                    <li key={dIdx} className="flex items-start gap-2.5 text-[#A5ADA4]">
-                      <span className="text-[#C7F36B] font-mono text-xs mt-1 shrink-0">›</span>
-                      <span>{decision}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-
-              {/* Verified Outcomes */}
-              <div className="my-6 pt-5 border-t border-[#2B332B]">
-                <h4 className="font-mono text-xs uppercase tracking-wider text-[#C7F36B] font-semibold mb-3 flex items-center gap-1.5">
-                  <CheckCircle2 size={13} className="text-[#C7F36B]" />
-                  <span>Verified Outcomes & Metrics</span>
-                </h4>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  {project.outcomes.map((outcome, oIdx) => (
-                    <div
-                      key={oIdx}
-                      className="p-3 rounded-lg bg-[#171C17] border border-[#2B332B] text-xs font-mono text-[#F4F5F2] leading-relaxed"
+            {/* Interactive Graph Flow Bar */}
+            <div className="flex flex-wrap items-center gap-2.5 mb-4 text-sm">
+              {NODE_META.map((node, idx) => {
+                const isOn = activeNode === node.id
+                return (
+                  <div key={node.id} className="flex items-center gap-2.5">
+                    <button
+                      type="button"
+                      onClick={() => inspectNode(node.id)}
+                      aria-pressed={isOn}
+                      title={`Inspect ${node.name} node state`}
+                      className={`border border-ink-primary px-3.5 py-1.5 font-semibold transition-colors duration-200 cursor-pointer focus:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ink-primary ${
+                        isOn
+                          ? 'bg-chartreuse text-ink-primary'
+                          : 'bg-paper text-ink-primary hover:bg-paper-elevated'
+                      }`}
                     >
-                      {outcome}
-                    </div>
-                  ))}
+                      {node.name}
+                    </button>
+                    {idx < NODE_META.length - 1 && (
+                      <span
+                        className="w-6 border-t-2 border-ink-primary relative inline-block"
+                        aria-hidden="true"
+                      >
+                        <span className="absolute -right-[1px] -top-[6px] border-[5px] border-transparent border-l-[8px] border-l-ink-primary border-r-0" />
+                      </span>
+                    )}
+                  </div>
+                )
+              })}
+              <small className="lg:ml-auto text-ink-muted font-mono text-xs">
+                loops back while round &lt; max_rounds and consensus &lt; threshold
+              </small>
+            </div>
+
+            {/* Three-Column Agent Cards */}
+            <div
+              ref={agentsRef}
+              {...agentHighlight.getContainerProps()}
+              className="relative grid grid-cols-1 md:grid-cols-3 border border-ink-primary bg-paper divide-y md:divide-y-0 md:divide-x divide-ink-primary"
+            >
+              <SlidingHighlightBackdrop
+                activeIndex={agentHighlight.activeIndex}
+                rect={agentHighlight.rect}
+                shouldGlide={agentHighlight.shouldGlide}
+              />
+
+              {NODE_META.map((node, idx) => {
+                const isOn = activeNode === node.id
+                const nodeMessages = messages[node.id] || []
+                const itemProps = agentHighlight.getItemProps(idx)
+                return (
+                  <div
+                    key={node.id}
+                    ref={itemProps.ref}
+                    onPointerEnter={itemProps.onPointerEnter}
+                    onClick={() => inspectNode(node.id)}
+                    role="button"
+                    tabIndex={0}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault()
+                        inspectNode(node.id)
+                      }
+                    }}
+                    className={`relative z-10 p-4 md:min-h-[300px] transition-colors duration-[360ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none cursor-pointer focus:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ink-primary ${
+                      isOn
+                        ? 'bg-paper-elevated/55 shadow-[inset_0_4px_0_#D6FF2B]'
+                        : 'bg-transparent'
+                    }`}
+                  >
+                    <h3 className="font-display text-[22px] font-extrabold tracking-[-0.02em] text-ink-primary">
+                      {node.name}
+                    </h3>
+                    <span className="text-[13px] text-ink-muted">{node.subtitle}</span>
+
+                    {nodeMessages.map((msg) => {
+                      const isCur =
+                        streamingTarget &&
+                        streamingTarget.node === node.id &&
+                        streamingTarget.round === msg.round
+                      return (
+                        <p key={msg.round} className="text-[15px] leading-[1.45] mt-3.5 text-ink-primary">
+                          <b className="inline-block font-mono text-[11px] uppercase tracking-wider px-1.5 py-0.5 mb-1 bg-paper-elevated border border-rule text-ink-primary">
+                            Round {msg.round}
+                          </b>
+                          <span className="block text-ink-secondary">
+                            {msg.text}
+                            {isCur && (
+                              <span
+                                className="inline-block w-[7px] h-[1em] bg-ink-primary align-[-2px] ml-0.5 animate-pulse motion-reduce:hidden"
+                                aria-hidden="true"
+                              />
+                            )}
+                          </span>
+                        </p>
+                      )
+                    })}
+                  </div>
+                )
+              })}
+            </div>
+
+            {/* Lower Row: Consensus Gauge & LangGraph State */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 mt-6 items-stretch">
+              <div className="lg:col-span-5 border border-ink-primary/85 hover:border-ink-primary p-[18px] bg-paper hover:bg-[#EDF0DC] transition-[background-color,border-color] duration-[360ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none flex flex-col justify-between">
+                <div>
+                  <h4 className="font-sans font-semibold text-sm text-ink-primary">
+                    Consensus, stops at 0.85
+                  </h4>
+                  <div className="font-display text-[56px] font-black tracking-[-0.05em] leading-[1.1] tabular-nums text-ink-primary mt-1">
+                    {score.toFixed(2)}
+                  </div>
+                  <div className="h-[18px] bg-rule-subtle relative mt-2 border border-ink-primary/20">
+                    <div
+                      className={`h-full transition-[width,background-color] duration-700 ease-[cubic-bezier(0.2,0.8,0.2,1)] motion-reduce:transition-none ${
+                        consensusReached ? 'bg-chartreuse' : 'bg-ink-primary'
+                      }`}
+                      style={{ width: `${Math.min(100, score * 100)}%` }}
+                    />
+                    <span
+                      className="absolute left-[85%] -top-1.5 -bottom-1.5 border-l-2 border-ink-primary"
+                      aria-hidden="true"
+                    />
+                  </div>
                 </div>
+                <p className="flex items-center justify-between text-[13px] text-ink-muted mt-3 tabular-nums">
+                  <span>Round {round}</span>
+                  <span>threshold 0.85</span>
+                </p>
               </div>
 
-              {/* Technology Badges */}
-              <div className="pt-5 border-t border-[#2B332B] flex flex-wrap gap-2">
-                {project.tech.map((techItem, tIdx) => (
-                  <span key={tIdx} className="tech-tag">
-                    {techItem}
+              <div className="lg:col-span-7 border border-ink-primary/85 hover:border-ink-primary bg-paper-elevated hover:bg-[#EAEED9] transition-[background-color,border-color] duration-[360ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none flex flex-col">
+                <h4 className="px-3.5 py-2.5 border-b border-ink-primary font-sans font-semibold text-sm text-ink-primary flex items-center justify-between">
+                  <span>LangGraph state</span>
+                  <span className="font-mono text-xs font-normal text-ink-muted">
+                    Click any node or column to inspect
                   </span>
-                ))}
+                </h4>
+                <pre className="font-mono text-[13px] leading-[1.6] p-3.5 overflow-x-auto text-ink-primary">
+                  <code>{JSON.stringify(graphState, null, 2)}</code>
+                </pre>
               </div>
-            </article>
-          ))}
+            </div>
+          </div>
+
+          {/* 4-Column Architecture Specs Strip */}
+          <div
+            {...specsHighlight.getContainerProps()}
+            className="relative grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 border-t border-ink-primary bg-paper"
+          >
+            <SlidingHighlightBackdrop
+              activeIndex={specsHighlight.activeIndex}
+              rect={specsHighlight.rect}
+              shouldGlide={specsHighlight.shouldGlide}
+            />
+
+            {SPECS.map((spec, idx) => (
+              <div
+                key={spec.title}
+                {...specsHighlight.getItemProps(idx)}
+                className={`relative z-10 p-[18px] text-sm text-ink-muted bg-transparent border-rule ${
+                  idx > 0 ? 'border-t' : ''
+                } ${idx >= 2 ? 'sm:border-t' : 'sm:border-t-0'} ${
+                  idx % 2 === 1 ? 'sm:border-l' : 'sm:border-l-0'
+                } lg:border-t-0 ${idx > 0 ? 'lg:border-l' : 'lg:border-l-0'}`}
+              >
+                <b className="block text-ink-primary text-base font-bold mb-1">{spec.title}</b>
+                <span>{spec.detail}</span>
+              </div>
+            ))}
+          </div>
         </div>
+
+        <p className="mt-4 text-[13px] text-ink-muted">
+          This page plays a scripted replay of one run so it starts instantly. The live site runs real models. Built with LangGraph, FastAPI, Docker Compose and Python 3.11.
+        </p>
       </div>
     </section>
   )

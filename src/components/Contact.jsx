@@ -1,87 +1,121 @@
-import { Mail, Linkedin, Github, Phone, MapPin, ArrowUpRight } from 'lucide-react'
+import { useState, useEffect, useRef } from 'react'
+import { Mail, Linkedin, Github, ArrowUpRight } from 'lucide-react'
+import MarkerHighlight from './MarkerHighlight'
+import { useSlidingHighlight, SlidingHighlightBackdrop } from './SlidingHighlight'
+
+const CONTACT_BTN_CLASS =
+  'group/btn relative z-10 inline-flex items-center justify-center gap-2 px-5 py-3 text-xs font-mono uppercase tracking-wider font-semibold bg-transparent text-ink-primary border border-ink-primary transition-colors duration-200 focus:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-primary'
+
+const ICON_HOVER_CLASS =
+  'transition-transform duration-150 group-hover/btn:-translate-y-0.5 motion-reduce:transform-none'
+
+const ARROW_HOVER_CLASS =
+  'transition-transform duration-150 group-hover/btn:translate-x-0.5 group-hover/btn:-translate-y-0.5 motion-reduce:transform-none'
 
 const Contact = () => {
-  const channels = [
-    {
-      icon: <Mail size={18} className="text-[#C7F36B]" />,
-      label: 'Direct Email',
-      value: 'navinacharya2000@gmail.com',
-      href: 'mailto:navinacharya2000@gmail.com',
-      action: 'Send email',
-      isExternal: false,
-    },
-    {
-      icon: <Phone size={18} className="text-[#C7F36B]" />,
-      label: 'Phone / WhatsApp',
-      value: '+91 7019705917',
-      href: 'tel:+917019705917',
-      action: 'Call directly',
-      isExternal: false,
-    },
-    {
-      icon: <Linkedin size={18} className="text-[#C7F36B]" />,
-      label: 'LinkedIn Profile',
-      value: 'linkedin.com/in/nabin-acharya',
-      href: 'https://linkedin.com/in/nabin-acharya',
-      action: 'Connect on LinkedIn',
-      isExternal: true,
-    },
-    {
-      icon: <Github size={18} className="text-[#C7F36B]" />,
-      label: 'GitHub Code Repositories',
-      value: 'github.com/navin-star',
-      href: 'https://github.com/navin-star',
-      action: 'Browse GitHub',
-      isExternal: true,
-    },
-  ]
+  const [mailtoHref, setMailtoHref] = useState('#contact')
+  const [inView, setInView] = useState(false)
+  const sectionRef = useRef(null)
+  const btnHighlight = useSlidingHighlight()
+
+  useEffect(() => {
+    const addr = ['navinacharya2000', 'gmail.com'].join('@')
+    setMailtoHref(`mailto:${addr}`)
+
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    if (prefersReducedMotion) {
+      setInView(true)
+      return
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            setInView(true)
+            observer.disconnect()
+          }
+        })
+      },
+      { threshold: 0.2 }
+    )
+
+    if (sectionRef.current) observer.observe(sectionRef.current)
+    return () => observer.disconnect()
+  }, [])
 
   return (
-    <section id="contact" className="py-20 md:py-28 bg-[#0A0D0C] border-t border-[#2B332B]">
-      <div className="max-w-5xl mx-auto px-5 sm:px-8 reveal-on-scroll">
-        <div className="eyebrow mb-3">
-          <span>// 06. CONTACT & CHANNELS</span>
+    <section
+      id="contact"
+      ref={sectionRef}
+      className="bg-paper border-t border-ink-primary"
+    >
+      <div
+        className={`ledger-container py-16 sm:py-20 transition-[opacity,transform] duration-[420ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none motion-reduce:transform-none ${
+          inView ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-2.5'
+        }`}
+      >
+        {/* Section Identifier */}
+        <div className="mb-5 flex items-center gap-2 font-mono text-[11px] uppercase tracking-wider text-ink-muted">
+          <span
+            className="w-2 h-2 bg-chartreuse border border-ink-primary inline-block shrink-0"
+            aria-hidden="true"
+          />
+          <span>05 / CONTACT — OPEN TO OPPORTUNITIES</span>
         </div>
-        <h2 className="text-2xl sm:text-4xl font-bold tracking-tight text-[#F4F5F2] mb-3">
-          Let's Connect
+
+        {/* Closing Statement */}
+        <h2 className="w-full font-display font-black text-[clamp(2.6rem,6.8vw,6.35rem)] tracking-[-0.055em] leading-[0.95] text-ink-primary [text-wrap:wrap] mb-10">
+          Let&rsquo;s build something that{' '}
+          <MarkerHighlight active={inView} delayMs={180} className="px-1 py-0">
+            ships.
+          </MarkerHighlight>
         </h2>
-        <p className="text-[#A5ADA4] text-base max-w-2xl mb-10">
-          Interested in discussing production RAG architectures, agentic pipelines, or Python backend roles? Reach out through any channel below.
-        </p>
 
-        {/* Channels Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-3xl mb-8">
-          {channels.map((channel, index) => (
-            <a
-              key={index}
-              href={channel.href}
-              target={channel.isExternal ? '_blank' : undefined}
-              rel={channel.isExternal ? 'noopener noreferrer' : undefined}
-              className="border border-[#2B332B] bg-[#111511] rounded-xl p-5 flex items-center justify-between group transition-colors duration-200 hover:border-[#C7F36B]/60 hover:bg-[#141914]"
-              aria-label={`${channel.action} at ${channel.value}`}
-            >
-              <div className="flex items-center gap-3.5 min-w-0">
-                <div className="p-2.5 rounded-lg bg-[#171C17] border border-[#2B332B] group-hover:border-[#C7F36B]/40 transition-colors shrink-0">
-                  {channel.icon}
-                </div>
-                <div className="min-w-0">
-                  <div className="text-[11px] font-mono uppercase tracking-wider text-[#747D73]">
-                    {channel.label}
-                  </div>
-                  <div className="text-sm font-semibold text-[#F4F5F2] truncate group-hover:text-[#C7F36B] transition-colors">
-                    {channel.value}
-                  </div>
-                </div>
-              </div>
-              <ArrowUpRight size={16} className="text-[#747D73] group-hover:text-[#C7F36B] transition-colors shrink-0 ml-2" />
-            </a>
-          ))}
-        </div>
+        {/* Action Links */}
+        <div
+          {...btnHighlight.getContainerProps()}
+          className="relative inline-flex flex-wrap items-center gap-2.5"
+        >
+          <SlidingHighlightBackdrop
+            activeIndex={btnHighlight.activeIndex}
+            rect={btnHighlight.rect}
+            shouldGlide={btnHighlight.shouldGlide}
+            highlightClassName="bg-chartreuse"
+          />
 
-        {/* Location & Timezone note */}
-        <div className="flex items-center gap-2 text-xs font-mono text-[#747D73] pt-2">
-          <MapPin size={14} className="text-[#C7F36B]" />
-          <span>Based in Bangalore, India (IST / UTC+5:30) • Open to remote & hybrid engagements</span>
+          <a
+            href={mailtoHref}
+            {...btnHighlight.getItemProps(0)}
+            className={CONTACT_BTN_CLASS}
+          >
+            <Mail size={15} className={ICON_HOVER_CLASS} aria-hidden="true" />
+            <span>Email</span>
+          </a>
+
+          <a
+            href="https://www.linkedin.com/in/nabin-acharya"
+            target="_blank"
+            rel="noopener noreferrer"
+            {...btnHighlight.getItemProps(1)}
+            className={CONTACT_BTN_CLASS}
+          >
+            <Linkedin size={15} className={ICON_HOVER_CLASS} aria-hidden="true" />
+            <span>LinkedIn</span>
+            <ArrowUpRight size={14} className={ARROW_HOVER_CLASS} aria-hidden="true" />
+          </a>
+
+          <a
+            href="https://github.com/navin-star"
+            target="_blank"
+            rel="noopener noreferrer"
+            {...btnHighlight.getItemProps(2)}
+            className={CONTACT_BTN_CLASS}
+          >
+            <Github size={15} className={ICON_HOVER_CLASS} aria-hidden="true" />
+            <span>GitHub</span>
+            <ArrowUpRight size={14} className={ARROW_HOVER_CLASS} aria-hidden="true" />
+          </a>
         </div>
       </div>
     </section>

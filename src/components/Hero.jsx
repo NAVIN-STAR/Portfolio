@@ -1,108 +1,351 @@
-import { ArrowRight, Terminal, ExternalLink } from 'lucide-react'
-import profilePhoto from '../images/Confident Portrait in a Modern Studio.png'
+import { useState, useEffect, useRef } from 'react'
+import { useSlidingHighlight, SlidingHighlightBackdrop } from './SlidingHighlight'
+import MarkerHighlight from './MarkerHighlight'
 
-const Hero = ({ scrollToSection }) => {
+const STAGE_DEFS = [
+  {
+    key: 'embed',
+    name: 'Embed query',
+    detail: 'Encodes query string into a normalized dense vector',
+  },
+  {
+    key: 'bm25',
+    name: 'BM25 sparse search',
+    detail: 'Scores exact keywords, flags & IDs via inverted index',
+  },
+  {
+    key: 'dense',
+    name: 'Dense search',
+    detail: 'Retrieves top semantic neighbors via cosine similarity',
+  },
+  {
+    key: 'fuse',
+    name: 'RRF rank fusion',
+    detail: 'Merges sparse + dense lists via 1 / (k + rank), k=60',
+  },
+  {
+    key: 'rerank',
+    name: 'Cross-encoder rerank',
+    detail: 'Jointly scores (query, chunk) pairs to select top-5',
+  },
+]
+
+function buildModeStages(timings) {
+  const total = Object.values(timings).reduce((sum, ms) => sum + ms, 0) || 1
+  let offset = 0
+  return STAGE_DEFS.map((stage) => {
+    const ms = timings[stage.key] || 0
+    const offsetPct = (offset / total) * 100
+    const widthPct = (ms / total) * 100
+    offset += ms
+    return {
+      ...stage,
+      ms,
+      skipped: ms === 0,
+      offsetPct,
+      widthPct,
+    }
+  })
+}
+
+const RAG_MODES = [
+  {
+    id: 'hybrid',
+    label: 'Hybrid + Rerank',
+    query:
+      'query  "How do async workers handle timeout retries?"\npipeline  BM25(50) + Dense(50) -> RRF -> Rerank -> top_5',
+    totalMs: 45,
+    outcome: 'Precision ~93% · lexical + semantic',
+    stages: buildModeStages({ embed: 7, bm25: 6, dense: 11, fuse: 4, rerank: 17 }),
+  },
+  {
+    id: 'dense',
+    label: 'Dense only',
+    query:
+      'query  "How do async workers handle timeout retries?"\npipeline  Embed -> Cosine Vector Search -> top_5',
+    totalMs: 20,
+    outcome: 'Precision ~78% · misses exact IDs',
+    stages: buildModeStages({ embed: 8, bm25: 0, dense: 12, fuse: 0, rerank: 0 }),
+  },
+  {
+    id: 'bm25',
+    label: 'BM25 only',
+    query:
+      'query  "How do async workers handle timeout retries?"\npipeline  Tokenize -> Inverted Index BM25 -> top_5',
+    totalMs: 9,
+    outcome: 'Precision ~64% · misses synonyms',
+    stages: buildModeStages({ embed: 0, bm25: 9, dense: 0, fuse: 0, rerank: 0 }),
+  },
+]
+
+const LETTERS = ['N', 'A', 'B', 'I', 'N']
+
+const Hero = () => {
+  const [activeModeId, setActiveModeId] = useState(RAG_MODES[0].id)
+  const [typedQuery, setTypedQuery] = useState('')
+  const [isTyping, setIsTyping] = useState(false)
+  const [filledCount, setFilledCount] = useState(0)
+  const [activeStageKey, setActiveStageKey] = useState(null)
+  const [totalMs, setTotalMs] = useState(0)
+  const [traceDone, setTraceDone] = useState(false)
+  const runIdRef = useRef(0)
+
+  const activeModeIdx = Math.max(
+    0,
+    RAG_MODES.findIndex((mode) => mode.id === activeModeId)
+  )
+  const activeMode = RAG_MODES[activeModeIdx]
+  const modeTabsHighlight = useSlidingHighlight({ persistentIndex: activeModeIdx })
+
+  const runTrace = (mode = activeMode) => {
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const id = ++runIdRef.current
+
+    const lastActiveStage = [...mode.stages].reverse().find((s) => !s.skipped)
+
+    if (prefersReducedMotion) {
+      setTypedQuery(mode.query)
+      setIsTyping(false)
+      setFilledCount(mode.stages.length)
+      setActiveStageKey(lastActiveStage ? lastActiveStage.key : null)
+      setTotalMs(mode.totalMs)
+      setTraceDone(true)
+      return
+    }
+
+    const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+
+    setTypedQuery('')
+    setIsTyping(true)
+    setFilledCount(0)
+    setActiveStageKey(null)
+    setTotalMs(0)
+    setTraceDone(false)
+
+    ;(async () => {
+      for (let i = 1; i <= mode.query.length; i++) {
+        if (runIdRef.current !== id) return
+        setTypedQuery(mode.query.slice(0, i))
+        await sleep(12)
+      }
+
+      if (runIdRef.current !== id) return
+      setIsTyping(false)
+      await sleep(200)
+
+      let acc = 0
+      for (let s = 0; s < mode.stages.length; s++) {
+        if (runIdRef.current !== id) return
+        const stage = mode.stages[s]
+        setFilledCount(s + 1)
+
+        if (stage.skipped) {
+          await sleep(60)
+          continue
+        }
+
+        setActiveStageKey(stage.key)
+        for (let k = 1; k <= stage.ms; k++) {
+          await sleep(36)
+          if (runIdRef.current !== id) return
+          setTotalMs(acc + k)
+        }
+        acc += stage.ms
+      }
+
+      if (runIdRef.current === id) {
+        setTraceDone(true)
+      }
+    })()
+  }
+
+  useEffect(() => {
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const timer = setTimeout(() => runTrace(RAG_MODES[0]), prefersReducedMotion ? 0 : 250)
+    return () => {
+      runIdRef.current++
+      clearTimeout(timer)
+    }
+  }, [])
+
+  const handleSelectMode = (mode) => {
+    setActiveModeId(mode.id)
+    runTrace(mode)
+  }
+
+  const inspectedStage =
+    activeMode.stages.find((stage) => stage.key === activeStageKey) ||
+    activeMode.stages.find((stage) => !stage.skipped)
+
   return (
-    <section
-      id="hero"
-      className="min-h-[calc(100vh-4rem)] pt-24 pb-16 flex items-center bg-[#0A0D0C] relative"
-    >
-      <div className="max-w-5xl mx-auto px-5 sm:px-8 w-full">
-        {/* Main Hero Card Container */}
-        <div className="border border-[#2B332B] bg-[#111511] rounded-2xl p-6 sm:p-10 lg:p-12 relative overflow-hidden">
-          {/* Subtle top lime line accent */}
-          <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-transparent via-[#C7F36B]/50 to-transparent" />
-
-          {/* Eyebrow Label */}
-          <div className="flex items-center gap-2 mb-6">
-            <span className="w-2 h-2 rounded-full bg-[#C7F36B] animate-pulse" />
-            <span className="font-mono text-xs uppercase tracking-widest text-[#C7F36B]">
-              AI/ML & Python Backend Engineer
+    <section id="hero" className="pt-12 bg-paper">
+      <div className="ledger-container pt-4 sm:pt-5">
+        {/* Letter-animated Edge-to-Edge Masthead */}
+        <h1
+          aria-label="Nabin"
+          className="font-display font-black uppercase text-ink-primary text-[clamp(5.1rem,24.6vw,19.5rem)] leading-[0.8] tracking-[-0.06em] flex overflow-hidden pb-[0.06em] -ml-[0.03em] select-none"
+        >
+          {LETTERS.map((ch, idx) => (
+            <span
+              key={ch + idx}
+              className="mark-letter"
+              style={{ '--i': idx }}
+            >
+              {ch}
             </span>
+          ))}
+        </h1>
+
+        {/* 12-Column Split Below Masthead */}
+        <div className="mt-5 sm:mt-6 pb-10 sm:pb-12 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start border-b border-ink-primary">
+          {/* Left 6 Columns: Statement & Bio */}
+          <div className="lg:col-span-6">
+            <h2 className="font-display font-extrabold text-[clamp(2.1rem,4.4vw,3.6rem)] tracking-[-0.035em] leading-[1.02] text-ink-primary mb-5">
+              Building AI systems that work beyond the demo.
+            </h2>
+
+            <p className="font-sans text-base sm:text-[17px] text-ink-secondary leading-relaxed max-w-[34em]">
+              I&apos;m <strong className="font-semibold text-ink-primary">Nabin Acharya</strong>, an AI/ML and Python backend engineer at Carelon Global Solutions in Bangalore, IN. I build production RAG pipelines, hybrid retrieval engines and LangGraph agent workflows on FastAPI services.
+            </p>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
-            {/* Left Column: Headline and Core Value */}
-            <div className="lg:col-span-7 flex flex-col justify-center">
-              <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-[#F4F5F2] leading-[1.18] mb-5">
-                Building AI systems that work{' '}
-                <span className="text-[#C7F36B]">beyond the demo.</span>
-              </h1>
-
-              <p className="text-base sm:text-lg text-[#A5ADA4] leading-relaxed mb-6">
-                Hi, I'm <strong className="text-[#F4F5F2] font-semibold">Nabin Acharya</strong>. I engineer production-oriented RAG pipelines, retrieval architectures, and autonomous agent systems backed by clean Python backend infrastructure. Focused on latency, rigorous evaluation, and high-availability enterprise services.
-              </p>
-
-              {/* Action Buttons */}
-              <div className="flex flex-wrap items-center gap-3.5 mb-8">
-                <button
-                  onClick={() => scrollToSection('projects')}
-                  className="btn-primary"
-                >
-                  <span>Explore Projects</span>
-                  <ArrowRight size={16} />
-                </button>
-
-                <button
-                  onClick={() => scrollToSection('contact')}
-                  className="btn-secondary"
-                >
-                  <span>Get in Touch</span>
-                </button>
-
-                <a
-                  href="https://debate.nabinlabs.in"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-mono text-[#A5ADA4] hover:text-[#C7F36B] border border-[#2B332B] hover:border-[#C7F36B]/40 transition-colors bg-[#171C17]"
-                  title="View live production deployment"
-                >
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#C7F36B]" />
-                  <span>Live Demo: debate.nabinlabs.in</span>
-                  <ExternalLink size={12} className="opacity-70" />
-                </a>
-              </div>
-
-              {/* Technical Capabilities Metadata */}
-              <div className="pt-6 border-t border-[#2B332B]">
-                <div className="text-xs font-mono uppercase tracking-wider text-[#747D73] mb-3 flex items-center gap-1.5">
-                  <Terminal size={12} />
-                  <span>Core Engineering Focus</span>
-                </div>
-                <div className="flex flex-wrap gap-2 text-xs font-mono">
-                  <span className="tech-tag">Production RAG & Hybrid Retrieval</span>
-                  <span className="tech-tag">LangGraph Agentic Orchestration</span>
-                  <span className="tech-tag">FastAPI & Hexagonal Architecture</span>
-                  <span className="tech-tag">Cross-Encoder Reranking</span>
-                  <span className="tech-tag">IEEE Published Researcher</span>
-                </div>
-              </div>
+          {/* Right 6 Columns: Live RAG Internals */}
+          <div className="lg:col-span-6 border border-ink-primary bg-paper-elevated font-mono text-xs leading-[1.45]">
+            <div className="px-3 py-1.5 border-b border-ink-primary flex items-center justify-between gap-2 font-sans font-semibold text-xs text-ink-primary">
+              <span className="inline-flex items-center gap-2">
+                <span className="w-2 h-2 bg-chartreuse border border-ink-primary inline-block" aria-hidden="true" />
+                <span>Live RAG internals</span>
+              </span>
+              <button
+                type="button"
+                onClick={() => runTrace(activeMode)}
+                className="font-sans font-semibold text-[11px] border border-ink-primary bg-paper text-ink-primary px-2 py-0.5 hover:bg-chartreuse transition-colors duration-150 focus:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-primary"
+              >
+                Replay
+              </button>
             </div>
 
-            {/* Right Column: Prominent Portrait & Availability Status */}
-            <div className="lg:col-span-5 flex flex-col items-center lg:items-end justify-center">
-              <div className="w-full max-w-[240px] sm:max-w-[280px] lg:max-w-[320px] flex flex-col items-center lg:items-end">
-                {/* Portrait Frame */}
-                <div className="w-full p-2 rounded-2xl bg-[#171C17] border border-[#2B332B] transition-all duration-300 hover:border-[#C7F36B]/60 shadow-xl group">
-                  <div className="aspect-[4/5] w-full overflow-hidden rounded-xl bg-[#0A0D0C]">
-                    <img
-                      src={profilePhoto}
-                      alt="Nabin Acharya - AI/ML & Python Backend Engineer"
-                      className="w-full h-full object-cover object-[center_20%] transition-transform duration-500 ease-out group-hover:scale-[1.02]"
-                      loading="eager"
-                    />
-                  </div>
-                </div>
+            {/* Retrieval Mode Tabs */}
+            <div
+              role="group"
+              aria-label="RAG retrieval modes"
+              {...modeTabsHighlight.getContainerProps()}
+              className="relative grid grid-cols-3 divide-x divide-rule border-b border-ink-primary bg-paper text-[11px]"
+            >
+              <SlidingHighlightBackdrop
+                activeIndex={modeTabsHighlight.activeIndex}
+                rect={modeTabsHighlight.rect}
+                shouldGlide={modeTabsHighlight.shouldGlide}
+                highlightClassName="bg-chartreuse"
+              />
 
-                {/* Status Indicator Badge — Positioned neatly below the portrait */}
-                <div className="mt-3.5 flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#111511] border border-[#2B332B] text-xs font-mono text-[#A5ADA4] shadow-sm">
-                  <span className="relative flex h-2 w-2 shrink-0">
-                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#C7F36B] opacity-75" />
-                    <span className="relative inline-flex rounded-full h-2 w-2 bg-[#C7F36B]" />
-                  </span>
-                  <span>Available for AI/ML Roles</span>
-                </div>
-              </div>
+              {RAG_MODES.map((mode, idx) => {
+                const isSelected = mode.id === activeModeId
+                const isHighlighted = modeTabsHighlight.activeIndex === idx
+                const itemProps = modeTabsHighlight.getItemProps(idx)
+                return (
+                  <button
+                    key={mode.id}
+                    type="button"
+                    ref={itemProps.ref}
+                    onPointerEnter={itemProps.onPointerEnter}
+                    onClick={() => handleSelectMode(mode)}
+                    aria-pressed={isSelected}
+                    className={`relative z-10 px-2.5 py-1.5 text-left bg-transparent transition-colors duration-300 motion-reduce:transition-none flex items-center justify-between gap-1 focus:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ink-primary ${
+                      isSelected
+                        ? 'text-ink-primary font-semibold'
+                        : isHighlighted
+                          ? 'text-ink-primary'
+                          : 'text-ink-muted hover:text-ink-primary'
+                    }`}
+                  >
+                    <span className="truncate font-sans">{mode.label}</span>
+                    <span className="tabular-nums shrink-0">{mode.totalMs}ms</span>
+                  </button>
+                )
+              })}
+            </div>
+
+            <div
+              className="px-3 py-2 min-h-[3.25em] whitespace-pre-wrap border-b border-rule text-ink-primary"
+              aria-live="off"
+            >
+              {typedQuery}
+              {isTyping && (
+                <span
+                  className="inline-block w-[6px] h-[1em] bg-ink-primary align-[-2px] ml-0.5 animate-pulse motion-reduce:hidden"
+                  aria-hidden="true"
+                />
+              )}
+            </div>
+
+            {/* Pipeline Stage Timeline */}
+            <div className="py-0.5">
+              {activeMode.stages.map((stage, idx) => {
+                const isFilled = idx < filledCount
+                const isCurrentStage = activeStageKey === stage.key && !stage.skipped
+                return (
+                  <button
+                    key={`${activeMode.id}-${stage.key}`}
+                    type="button"
+                    disabled={stage.skipped}
+                    onClick={() => !stage.skipped && setActiveStageKey(stage.key)}
+                    className={`w-full text-left grid grid-cols-[140px_1fr_44px] sm:grid-cols-[164px_1fr_48px] gap-2 px-3 py-1 items-center transition-colors duration-150 focus:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ink-primary ${
+                      stage.skipped
+                        ? 'opacity-40 cursor-default'
+                        : isCurrentStage
+                          ? 'bg-paper/70 cursor-pointer'
+                          : 'hover:bg-paper/50 cursor-pointer'
+                    }`}
+                  >
+                    <span className="text-ink-primary whitespace-nowrap flex items-center gap-1.5">
+                      <span
+                        className={`w-1.5 h-1.5 inline-block shrink-0 ${
+                          isCurrentStage ? 'bg-chartreuse border border-ink-primary' : 'bg-transparent'
+                        }`}
+                        aria-hidden="true"
+                      />
+                      <span>{stage.name}</span>
+                    </span>
+                    <span className="h-2.5 bg-paper border border-rule relative block">
+                      {!stage.skipped && (
+                        <span
+                          className="absolute top-[1px] bottom-[1px] bg-ink-primary trace-bar block"
+                          style={{
+                            left: `${stage.offsetPct}%`,
+                            width: `${stage.widthPct}%`,
+                            transform: isFilled ? 'scaleX(1)' : 'scaleX(0)',
+                            transitionDuration: `${stage.ms * 45}ms`,
+                          }}
+                        />
+                      )}
+                    </span>
+                    <em className="not-italic text-right text-ink-muted tabular-nums">
+                      {stage.skipped ? 'skip' : `${stage.ms} ms`}
+                    </em>
+                  </button>
+                )
+              })}
+            </div>
+
+            {/* Active Stage Internals Readout */}
+            <div className="px-3 py-1.5 border-t border-rule bg-paper text-[11px] text-ink-secondary flex items-center justify-between gap-2">
+              <span className="truncate">
+                <strong className="font-semibold text-ink-primary">{inspectedStage?.name}:</strong>{' '}
+                {inspectedStage?.detail}
+              </span>
+            </div>
+
+            <div className="flex flex-wrap items-baseline gap-3 px-3 py-2 border-t border-ink-primary font-sans">
+              <span className="text-xs text-ink-primary">Total</span>
+              <MarkerHighlight active={traceDone}>
+                <b className="text-[26px] font-black tracking-[-0.03em] tabular-nums leading-none text-ink-primary">
+                  {totalMs} ms
+                </b>
+              </MarkerHighlight>
+              <span className="text-ink-muted ml-auto font-mono text-[11px] tabular-nums">
+                {activeMode.outcome}
+              </span>
             </div>
           </div>
         </div>
