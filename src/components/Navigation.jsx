@@ -135,7 +135,7 @@ const Navigation = ({
               className="px-4 sm:px-5 flex items-center font-display text-sm tracking-tight text-ink-primary hover:bg-paper-elevated transition-colors duration-150 whitespace-nowrap"
               aria-label="Scroll to top of page"
             >
-              NABIN ACHARYA
+              NABINA ACHARYA
             </button>
 
             <div
