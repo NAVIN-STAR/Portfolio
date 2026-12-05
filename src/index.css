@@ -25,7 +25,7 @@
   }
 
   section[id] {
-    scroll-margin-top: 4.5rem;
+    scroll-margin-top: 3.25rem;
   }
 
   body {
@@ -134,6 +134,12 @@
     transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
   }
 
+  .reveal-rise {
+    transition-property: transform, opacity;
+    transition-duration: 480ms, 380ms;
+    transition-timing-function: var(--ease-out);
+  }
+
   @keyframes entry-fade-in {
     from {
       opacity: 0.45;
@@ -223,7 +229,8 @@
     animation: none;
   }
 
-  .marker-wipe {
+  .marker-wipe,
+  .reveal-rise {
     transition: none;
   }
 

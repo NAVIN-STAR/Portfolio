@@ -167,7 +167,7 @@ const EntryBars = ({ bars, isIn, isActive, skipAnim }) => {
     <div>
       {bars.map((bar, barIdx) => {
         const currentValue = bar.from + (bar.to - bar.from) * progress
-        const labelText = progress >= 1 ? bar.finalText : bar.format(currentValue)
+        const labelText = !isIn || progress >= 1 ? bar.finalText : bar.format(currentValue)
 
         return (
           <div
@@ -208,7 +208,7 @@ const EntryBars = ({ bars, isIn, isActive, skipAnim }) => {
 const EntryFigure = ({ figure, caption, isIn, isActive, skipAnim }) => {
   const { progress } = useRowAnimation(isIn, isActive, skipAnim, 480)
   const currentValue = figure.from + (figure.to - figure.from) * progress
-  const displayText = progress >= 1 ? figure.finalText : figure.format(currentValue)
+  const displayText = !isIn || progress >= 1 ? figure.finalText : figure.format(currentValue)
 
   return (
     <div>
@@ -225,11 +225,17 @@ const Experience = () => {
   const [visibleRows, setVisibleRows] = useState({})
   const [activeIndex, setActiveIndex] = useState(0)
   const [skipAnim, setSkipAnim] = useState(false)
+  const [railProgress, setRailProgress] = useState(0)
+  const [tenureText, setTenureText] = useState('Now')
   const sidebarRef = useRef(null)
+  const entriesContainerRef = useRef(null)
   const rowRefs = useRef([])
   const lastPointerTypeRef = useRef('mouse')
   const scrollLockUntilRef = useRef(0)
-  const tenureText = getTenureText()
+
+  useEffect(() => {
+    setTenureText(getTenureText())
+  }, [])
   const selectorHighlight = useSlidingHighlight({ persistentIndex: activeIndex })
   const cardsHighlight = useSlidingHighlight()
 
@@ -288,6 +294,41 @@ const Experience = () => {
     return () => {
       revealObserver.disconnect()
       focusObserver.disconnect()
+    }
+  }, [])
+
+  useEffect(() => {
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    if (prefersReducedMotion) {
+      setRailProgress(1)
+      return
+    }
+
+    let ticking = false
+    const updateRail = () => {
+      const container = entriesContainerRef.current
+      if (!container) return
+      const rect = container.getBoundingClientRect()
+      const focusY = window.innerHeight * 0.45
+      const raw = rect.height > 0 ? (focusY - rect.top) / rect.height : 0
+      setRailProgress(Math.min(1, Math.max(0, raw)))
+    }
+
+    const onScroll = () => {
+      if (ticking) return
+      ticking = true
+      requestAnimationFrame(() => {
+        updateRail()
+        ticking = false
+      })
+    }
+
+    updateRail()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    window.addEventListener('resize', updateRail)
+    return () => {
+      window.removeEventListener('scroll', onScroll)
+      window.removeEventListener('resize', updateRail)
     }
   }, [])
 
@@ -443,9 +484,25 @@ const Experience = () => {
 
           {/* Right Column: Entries */}
           <div
+            ref={entriesContainerRef}
             className="relative lg:col-span-8 min-w-0"
             {...cardsHighlight.getContainerProps()}
           >
+            {/* Scroll-coupled vertical ledger rail */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none hidden lg:block absolute -left-3 top-0 bottom-0 w-[2px] bg-rule-subtle"
+            >
+              <div
+                className="w-full h-full bg-ink-primary origin-top"
+                style={{ transform: `scaleY(${railProgress})` }}
+              />
+              <span
+                className="absolute left-1/2 -translate-x-1/2 -translate-y-1/2 w-2 h-2 bg-chartreuse border border-ink-primary block"
+                style={{ top: `${railProgress * 100}%` }}
+              />
+            </div>
+
             <SlidingHighlightBackdrop
               activeIndex={cardsHighlight.activeIndex}
               rect={cardsHighlight.rect}

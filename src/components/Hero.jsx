@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react'
 import { useSlidingHighlight, SlidingHighlightBackdrop } from './SlidingHighlight'
 import MarkerHighlight from './MarkerHighlight'
+import RevealHeading from './RevealHeading'
 
 const STAGE_DEFS = [
   {
@@ -82,12 +83,12 @@ const LETTERS = ['N', 'A', 'B', 'I', 'N']
 
 const Hero = () => {
   const [activeModeId, setActiveModeId] = useState(RAG_MODES[0].id)
-  const [typedQuery, setTypedQuery] = useState('')
+  const [typedQuery, setTypedQuery] = useState(RAG_MODES[0].query)
   const [isTyping, setIsTyping] = useState(false)
-  const [filledCount, setFilledCount] = useState(0)
-  const [activeStageKey, setActiveStageKey] = useState(null)
-  const [totalMs, setTotalMs] = useState(0)
-  const [traceDone, setTraceDone] = useState(false)
+  const [filledCount, setFilledCount] = useState(RAG_MODES[0].stages.length)
+  const [activeStageKey, setActiveStageKey] = useState('rerank')
+  const [totalMs, setTotalMs] = useState(RAG_MODES[0].totalMs)
+  const [traceDone, setTraceDone] = useState(true)
   const runIdRef = useRef(0)
 
   const activeModeIdx = Math.max(
@@ -201,7 +202,9 @@ const Hero = () => {
           {/* Left 6 Columns: Statement & Bio */}
           <div className="lg:col-span-6">
             <h2 className="font-display font-extrabold text-[clamp(2.1rem,4.4vw,3.6rem)] tracking-[-0.035em] leading-[1.02] text-ink-primary mb-5">
-              Building AI systems that work beyond the demo.
+              <RevealHeading immediate delayMs={220}>
+                Building AI systems that work beyond the demo.
+              </RevealHeading>
             </h2>
 
             <p className="font-sans text-base sm:text-[17px] text-ink-secondary leading-relaxed max-w-[34em]">

@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
 import { useSlidingHighlight, SlidingHighlightBackdrop } from './SlidingHighlight'
+import RevealHeading from './RevealHeading'
 
 const DEBATE_TOPICS = [
   {
@@ -212,16 +213,19 @@ function getNodeSnapshot(topic, nodeId) {
   }
 }
 
+const INITIAL_TOPIC = DEBATE_TOPICS[0]
+const INITIAL_SNAPSHOT = getNodeSnapshot(INITIAL_TOPIC, 'judge')
+
 const Projects = () => {
-  const [activeTopicId, setActiveTopicId] = useState(DEBATE_TOPICS[0].id)
-  const [messages, setMessages] = useState({ optimist: [], critic: [], judge: [] })
-  const [activeNode, setActiveNode] = useState(null)
+  const [activeTopicId, setActiveTopicId] = useState(INITIAL_TOPIC.id)
+  const [messages, setMessages] = useState(() => getCompletedMessages(INITIAL_TOPIC.script))
+  const [activeNode, setActiveNode] = useState('judge')
   const [streamingTarget, setStreamingTarget] = useState(null)
-  const [round, setRound] = useState(0)
-  const [score, setScore] = useState(0)
-  const [graphState, setGraphState] = useState(IDLE_STATE)
+  const [round, setRound] = useState(2)
+  const [score, setScore] = useState(INITIAL_SNAPSHOT.score)
+  const [graphState, setGraphState] = useState(INITIAL_SNAPSHOT.state)
   const [isRunning, setIsRunning] = useState(false)
-  const [hasPlayedOnce, setHasPlayedOnce] = useState(false)
+  const [hasPlayedOnce, setHasPlayedOnce] = useState(true)
 
   const debateIdRef = useRef(0)
   const agentsRef = useRef(null)
@@ -376,7 +380,7 @@ const Projects = () => {
         {/* Section Header */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-end mb-12">
           <h2 className="lg:col-span-8 font-display font-black text-[clamp(2.4rem,6vw,5rem)] tracking-[-0.045em] leading-[0.95] text-ink-primary">
-            My multi-agent debate system.
+            <RevealHeading>My multi-agent debate system.</RevealHeading>
           </h2>
           <p className="lg:col-span-4 font-sans text-[15px] text-ink-muted leading-relaxed">
             An independent open-source project, live in production at debate.nabinlabs.in.

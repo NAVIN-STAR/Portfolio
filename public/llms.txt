@@ -1,0 +1,39 @@
+# Nabin Acharya — AI/ML & Python Backend Engineer
+
+> Portfolio: https://portfolio.nabinlabs.in
+> GitHub: https://github.com/navin-star
+> LinkedIn: https://www.linkedin.com/in/nabin-acharya
+> Location: Bangalore, India (IST)
+
+## Summary
+AI/ML and Python backend engineer at Carelon Global Solutions in Bangalore, India. Builds production RAG pipelines, hybrid retrieval engines (BM25 + dense + cross-encoder reranking), and LangGraph agent workflows on FastAPI services.
+
+## Experience — Carelon Global Solutions (Sep 2024 – Present)
+Associate Software Engineer, AI/ML (Full-time, Bangalore, India)
+
+- **Hybrid RAG and document ingestion:** Asynchronous parser for PDF tables, DOCX, and Markdown with BM25, dense retrieval, and cross-encoder reranking.
+  - Ingestion accuracy: 81% to 96%
+  - Retrieval precision: 71% to 93%
+  - Retrieval latency: 125 ms to 45 ms
+- **Context-aware RAG screening layer:** Retrieves similar past submissions and routes each as definite duplicate, ambiguous, or novel.
+  - 350 of 400 test submissions auto-resolved (~87.5% less manual review)
+- **High-throughput FastAPI service:** REST API on FastAPI, AsyncIO, and ThreadPoolExecutor shipped via automated CI/CD.
+  - 5,000+ daily requests, under 280 ms at p95
+- **Hexagonal architecture refactor:** Split 9 tightly coupled service layers into dependency-injected ports and adapters.
+  - Engineer onboarding: 14 to 9 days
+- **Demand forecasting pipeline:** Pandas and NumPy ETL over 11,000+ corporate records feeding a Random Forest model.
+  - R² 0.9632 forecast fit
+
+## Open-Source Project — Multi-Agent Debate System
+- Live demo: https://debate.nabinlabs.in
+- Repository: https://github.com/navin-star/Multi_Agent_Debate
+- Stack: LangGraph, FastAPI (SSE streaming, <100 ms first token), Hexagonal Architecture, Ollama & Groq adapters, Docker Compose, deterministic CI with mock adapters, Python 3.11.
+- Architecture: Cyclic Optimist → Critic → Judge state graph converging when consensus score >= 0.85.
+
+## Education, Publication & Certifications
+- **Education:** B.E. Information Science & Engineering, Cambridge Institute of Technology, Bangalore (2020–2024, 9.2 / 10 CGPA)
+- **Publication:** *Indian Food Segmentation and Calorie Estimation using Masked CNNs*, IEEE NMITCON 2023 — https://doi.org/10.1109/NMITCON58196.2023.10275885
+- **Certifications:**
+  - Microsoft Azure AI Apps and Agents Developer Associate (AI-103, September 2026)
+  - DeepLearning.AI Advanced RAG (July 2026)
+  - Samsung Innovation Campus, AI (June 2023)

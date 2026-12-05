@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useSlidingHighlight, SlidingHighlightBackdrop } from './SlidingHighlight'
+import RevealHeading from './RevealHeading'
 import {
   ArrowUpRight,
   Copy,
@@ -89,7 +90,7 @@ const About = () => {
         {/* Section Header */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-6 items-end mb-10">
           <h2 className="lg:col-span-8 font-display font-black text-[clamp(2.4rem,6vw,5rem)] tracking-[-0.04em] leading-[0.92] text-ink-primary">
-            About.
+            <RevealHeading>About.</RevealHeading>
           </h2>
           <p className="lg:col-span-4 font-sans text-[15px] text-ink-muted leading-relaxed lg:pb-1">
             Bridging generative models with enterprise Python infrastructure.
@@ -215,28 +216,36 @@ const About = () => {
                     </div>
                   </div>
 
-                  {showBibtex && (
-                    <div className="mt-3 border border-rule bg-paper">
-                      <div className="px-2.5 py-1.5 border-b border-rule flex items-center justify-between font-mono text-[10px] uppercase tracking-wider text-ink-muted">
-                        <span>BibTeX Citation</span>
-                        <button
-                          type="button"
-                          onClick={handleCopyBibtex}
-                          className="inline-flex items-center gap-1 text-ink-primary font-semibold hover:bg-chartreuse px-1.5 py-0.5 transition-colors duration-150 focus:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-primary"
-                        >
-                          {copiedBibtex ? (
-                            <Check size={11} strokeWidth={1.75} aria-hidden="true" />
-                          ) : (
-                            <Copy size={11} strokeWidth={1.75} aria-hidden="true" />
-                          )}
-                          <span>{copiedBibtex ? 'Copied' : 'Copy'}</span>
-                        </button>
+                  <div
+                    aria-hidden={!showBibtex}
+                    className={`grid transition-[grid-template-rows,opacity,margin] duration-[260ms] ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none ${
+                      showBibtex ? 'grid-rows-[1fr] opacity-100 mt-3' : 'grid-rows-[0fr] opacity-0 mt-0'
+                    }`}
+                  >
+                    <div className="overflow-hidden min-h-0">
+                      <div className="border border-rule bg-paper">
+                        <div className="px-2.5 py-1.5 border-b border-rule flex items-center justify-between font-mono text-[10px] uppercase tracking-wider text-ink-muted">
+                          <span>BibTeX Citation</span>
+                          <button
+                            type="button"
+                            tabIndex={showBibtex ? 0 : -1}
+                            onClick={handleCopyBibtex}
+                            className="inline-flex items-center gap-1 text-ink-primary font-semibold hover:bg-chartreuse px-1.5 py-0.5 transition-colors duration-150 focus:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-primary"
+                          >
+                            {copiedBibtex ? (
+                              <Check size={11} strokeWidth={1.75} aria-hidden="true" />
+                            ) : (
+                              <Copy size={11} strokeWidth={1.75} aria-hidden="true" />
+                            )}
+                            <span>{copiedBibtex ? 'Copied' : 'Copy'}</span>
+                          </button>
+                        </div>
+                        <pre className="p-2.5 font-mono text-[11px] leading-relaxed overflow-x-auto text-ink-primary">
+                          <code>{BIBTEX_ENTRY}</code>
+                        </pre>
                       </div>
-                      <pre className="p-2.5 font-mono text-[11px] leading-relaxed overflow-x-auto text-ink-primary">
-                        <code>{BIBTEX_ENTRY}</code>
-                      </pre>
                     </div>
-                  )}
+                  </div>
                 </div>
               </article>
             </div>

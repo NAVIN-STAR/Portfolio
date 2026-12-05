@@ -121,16 +121,25 @@ const FlipUnit = ({ value }) => {
   )
 }
 
+const INITIAL_TIME_PARTS = {
+  hours: '--',
+  minutes: '--',
+  seconds: '--',
+  tzLabel: 'TZ',
+  timeZone: 'Local',
+}
+
 const Navigation = ({
   activeSection,
   scrollToSection,
   scrollProgress = 0,
 }) => {
   const [isOpen, setIsOpen] = useState(false)
-  const [timeParts, setTimeParts] = useState(() => getLocalTimeParts())
+  const [timeParts, setTimeParts] = useState(INITIAL_TIME_PARTS)
   const activeMeta = SECTION_META[activeSection] || SECTION_META.hero
 
   useEffect(() => {
+    setTimeParts(getLocalTimeParts())
     const intervalId = setInterval(() => {
       setTimeParts(getLocalTimeParts())
     }, 1000)
