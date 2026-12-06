@@ -5,6 +5,7 @@ import About from './components/About'
 import Experience from './components/Experience'
 import Projects from './components/Projects'
 import Contact from './components/Contact'
+import Crosshair from './components/Crosshair'
 
 function App() {
   const [activeSection, setActiveSection] = useState('hero')
@@ -77,7 +78,7 @@ function App() {
         Skip to content
       </a>
 
-      {/* Optional 12-column Swiss Layout Grid Overlay (toggle via G key or header) */}
+      {/* Optional 12-column Swiss Layout Grid Overlay (toggle via G key) */}
       {showGrid && (
         <div className="fixed inset-0 pointer-events-none z-40" aria-hidden="true">
           <div className="ledger-container h-full">
@@ -92,6 +93,21 @@ function App() {
           </div>
         </div>
       )}
+
+      <Crosshair
+        color="#0F0F0E"
+        targetEffect="lock"
+        thickness={1}
+        opacity={0.85}
+        smoothing={0.35}
+        showCoordinates
+        lineStyle="solid"
+        blendMode="normal"
+        gap={0}
+        fade={0}
+        clickPulse
+        hideCursor={false}
+      />
 
       <Navigation
         activeSection={activeSection}
