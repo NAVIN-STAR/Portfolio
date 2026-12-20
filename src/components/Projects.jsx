@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react'
 import { useSlidingHighlight, SlidingHighlightBackdrop } from './SlidingHighlight'
 import RevealHeading from './RevealHeading'
+import CardIllustration from './CardIllustration'
 
 const DEBATE_TOPICS = [
   {
@@ -230,7 +231,6 @@ const Projects = () => {
   const debateIdRef = useRef(0)
   const agentsRef = useRef(null)
   const autoPlayedRef = useRef(false)
-  const agentHighlight = useSlidingHighlight()
   const specsHighlight = useSlidingHighlight()
 
   const activeTopicIdx = Math.max(
@@ -376,28 +376,28 @@ const Projects = () => {
 
   return (
     <section id="projects" className="bg-paper border-t border-ink-primary">
-      <div className="ledger-container py-16 sm:py-20">
+      <div className="ledger-container py-12 sm:py-20">
         {/* Section Header */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-end mb-12">
           <h2 className="lg:col-span-8 font-display font-black text-[clamp(2.4rem,6vw,5rem)] tracking-[-0.045em] leading-[0.95] text-ink-primary">
             <RevealHeading>My multi-agent debate system.</RevealHeading>
           </h2>
           <p className="lg:col-span-4 font-sans text-[15px] text-ink-muted leading-relaxed">
-            An independent open-source project, live in production at debate.nabinlabs.in.
+            An open-source LangGraph app running live models.
           </p>
         </div>
 
         {/* Browser Window Frame */}
-        <div className="border border-ink-primary bg-paper">
+        <div className="portfolio-card-static">
           {/* Window Title Bar */}
-          <div className="flex flex-wrap items-center gap-3 px-3.5 py-2.5 border-b border-ink-primary bg-paper-elevated">
+          <div className="flex flex-wrap items-center gap-3 px-4 sm:px-5 py-3 border-b-2 border-ink-primary bg-paper-elevated rounded-t-[18px]">
             <span className="hidden md:flex items-center gap-1.5" aria-hidden="true">
-              <i className="w-2.5 h-2.5 border border-ink-primary rounded-full block" />
-              <i className="w-2.5 h-2.5 border border-ink-primary rounded-full block" />
-              <i className="w-2.5 h-2.5 border border-ink-primary rounded-full block" />
+              <i className="w-2.5 h-2.5 border border-ink-primary rounded-full block bg-white" />
+              <i className="w-2.5 h-2.5 border border-ink-primary rounded-full block bg-white" />
+              <i className="w-2.5 h-2.5 border border-ink-primary rounded-full block bg-white" />
             </span>
 
-            <span className="flex-1 min-w-0 font-mono text-[13px] border border-ink-primary bg-paper px-2.5 py-1 flex items-center gap-2 whitespace-nowrap overflow-hidden text-ellipsis">
+            <span className="flex-1 min-w-0 font-mono text-[13px] border border-ink-primary bg-white px-3 py-1 flex items-center gap-2 whitespace-nowrap overflow-hidden text-ellipsis">
               <span
                 className="w-2.5 h-2.5 rounded-full bg-chartreuse border border-ink-primary shrink-0 animate-pulse motion-reduce:animate-none"
                 aria-hidden="true"
@@ -409,7 +409,7 @@ const Projects = () => {
               href="https://debate.nabinlabs.in"
               target="_blank"
               rel="noopener noreferrer"
-              className="font-sans font-semibold text-[13px] border border-ink-primary px-2.5 py-1 bg-paper text-ink-primary hover:bg-chartreuse transition-colors duration-150 no-underline"
+              className="font-sans font-semibold text-[13px] border border-ink-primary px-3 py-1 bg-white text-ink-primary hover:bg-chartreuse transition-colors duration-150 no-underline"
             >
               Open live
             </a>
@@ -417,7 +417,7 @@ const Projects = () => {
               href="https://github.com/navin-star/Multi_Agent_Debate"
               target="_blank"
               rel="noopener noreferrer"
-              className="font-sans font-semibold text-[13px] border border-ink-primary px-2.5 py-1 bg-paper text-ink-primary hover:bg-chartreuse transition-colors duration-150 no-underline"
+              className="font-sans font-semibold text-[13px] border border-ink-primary px-3 py-1 bg-white text-ink-primary hover:bg-chartreuse transition-colors duration-150 no-underline"
             >
               Source
             </a>
@@ -428,7 +428,7 @@ const Projects = () => {
             role="group"
             aria-label="Debate topics"
             {...topicTabsHighlight.getContainerProps()}
-            className="relative grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-rule border-b border-ink-primary bg-paper text-xs"
+            className="relative grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-rule border-b-2 border-ink-primary bg-white text-xs"
           >
             <SlidingHighlightBackdrop
               activeIndex={topicTabsHighlight.activeIndex}
@@ -465,7 +465,7 @@ const Projects = () => {
           </div>
 
           {/* Window Content */}
-          <div className="p-5">
+          <div className="p-5 sm:p-7">
             {/* Prompt & Run Trigger */}
             <div className="flex flex-wrap items-center gap-3 mb-6">
               <q className="font-sans text-lg sm:text-xl font-semibold text-ink-primary mr-auto [quotes:none]">
@@ -482,7 +482,7 @@ const Projects = () => {
             </div>
 
             {/* Interactive Graph Flow Bar */}
-            <div className="flex flex-wrap items-center gap-2.5 mb-4 text-sm">
+            <div className="flex flex-wrap items-center gap-2.5 mb-6 text-sm">
               {NODE_META.map((node, idx) => {
                 const isOn = activeNode === node.id
                 return (
@@ -492,10 +492,10 @@ const Projects = () => {
                       onClick={() => inspectNode(node.id)}
                       aria-pressed={isOn}
                       title={`Inspect ${node.name} node state`}
-                      className={`border border-ink-primary px-3.5 py-1.5 font-semibold transition-colors duration-200 cursor-pointer focus:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ink-primary ${
+                      className={`border-2 border-ink-primary rounded-full px-4 py-1 font-bold transition-colors duration-200 cursor-pointer focus:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ink-primary ${
                         isOn
                           ? 'bg-chartreuse text-ink-primary'
-                          : 'bg-paper text-ink-primary hover:bg-paper-elevated'
+                          : 'bg-white text-ink-primary hover:bg-paper-elevated'
                       }`}
                     >
                       {node.name}
@@ -519,24 +519,14 @@ const Projects = () => {
             {/* Three-Column Agent Cards */}
             <div
               ref={agentsRef}
-              {...agentHighlight.getContainerProps()}
-              className="relative grid grid-cols-1 md:grid-cols-3 border border-ink-primary bg-paper divide-y md:divide-y-0 md:divide-x divide-ink-primary"
+              className="grid grid-cols-1 md:grid-cols-3 gap-5 sm:gap-6 items-stretch"
             >
-              <SlidingHighlightBackdrop
-                activeIndex={agentHighlight.activeIndex}
-                rect={agentHighlight.rect}
-                shouldGlide={agentHighlight.shouldGlide}
-              />
-
-              {NODE_META.map((node, idx) => {
+              {NODE_META.map((node) => {
                 const isOn = activeNode === node.id
                 const nodeMessages = messages[node.id] || []
-                const itemProps = agentHighlight.getItemProps(idx)
                 return (
                   <div
                     key={node.id}
-                    ref={itemProps.ref}
-                    onPointerEnter={itemProps.onPointerEnter}
                     onClick={() => inspectNode(node.id)}
                     role="button"
                     tabIndex={0}
@@ -546,55 +536,64 @@ const Projects = () => {
                         inspectNode(node.id)
                       }
                     }}
-                    className={`relative z-10 p-4 md:min-h-[300px] transition-colors duration-[360ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none cursor-pointer focus:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ink-primary ${
-                      isOn
-                        ? 'bg-paper-elevated/55 shadow-[inset_0_4px_0_#D6FF2B]'
-                        : 'bg-transparent'
+                    className={`portfolio-card-sm p-5 sm:p-6 md:min-h-[320px] flex flex-col cursor-pointer focus:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-primary ${
+                      isOn ? 'portfolio-card-sm-active' : ''
                     }`}
                   >
-                    <h3 className="font-display text-[22px] font-extrabold tracking-[-0.02em] text-ink-primary">
+                    <div className="mb-4">
+                      <CardIllustration name={node.id} size="sm" />
+                    </div>
+
+                    <h3 className="font-display text-[22px] font-extrabold tracking-[-0.025em] leading-[1.15] text-ink-primary">
                       {node.name}
                     </h3>
-                    <span className="text-[13px] text-ink-muted">{node.subtitle}</span>
+                    <span className="text-[13px] text-ink-muted mt-0.5">{node.subtitle}</span>
 
-                    {nodeMessages.map((msg) => {
-                      const isCur =
-                        streamingTarget &&
-                        streamingTarget.node === node.id &&
-                        streamingTarget.round === msg.round
-                      return (
-                        <p key={msg.round} className="text-[15px] leading-[1.45] mt-3.5 text-ink-primary">
-                          <b className="inline-block font-mono text-[11px] uppercase tracking-wider px-1.5 py-0.5 mb-1 bg-paper-elevated border border-rule text-ink-primary">
-                            Round {msg.round}
-                          </b>
-                          <span className="block text-ink-secondary">
-                            {msg.text}
-                            {isCur && (
-                              <span
-                                className="inline-block w-[7px] h-[1em] bg-ink-primary align-[-2px] ml-0.5 animate-pulse motion-reduce:hidden"
-                                aria-hidden="true"
-                              />
-                            )}
-                          </span>
-                        </p>
-                      )
-                    })}
+                    <div className="flex-1">
+                      {nodeMessages.map((msg) => {
+                        const isCur =
+                          streamingTarget &&
+                          streamingTarget.node === node.id &&
+                          streamingTarget.round === msg.round
+                        return (
+                          <p key={msg.round} className="text-[14px] leading-relaxed mt-4 text-ink-primary">
+                            <b className="inline-block font-mono text-[10px] uppercase tracking-wider px-2 py-0.5 mb-1.5 rounded-full bg-paper-elevated border border-ink-primary/25 text-ink-primary">
+                              Round {msg.round}
+                            </b>
+                            <span className="block text-ink-secondary">
+                              {msg.text}
+                              {isCur && (
+                                <span
+                                  className="inline-block w-[7px] h-[1em] bg-ink-primary align-[-2px] ml-0.5 animate-pulse motion-reduce:hidden"
+                                  aria-hidden="true"
+                                />
+                              )}
+                            </span>
+                          </p>
+                        )
+                      })}
+                    </div>
+
+                    <div className="mt-5 pt-3 border-t border-rule/70 font-sans text-[13px] font-bold text-ink-primary flex items-center gap-1.5">
+                      <span>{isOn ? 'Viewing state' : 'Inspect state'}</span>
+                      <span aria-hidden="true">→</span>
+                    </div>
                   </div>
                 )
               })}
             </div>
 
             {/* Lower Row: Consensus Gauge & LangGraph State */}
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 mt-6 items-stretch">
-              <div className="lg:col-span-5 border border-ink-primary/85 hover:border-ink-primary p-[18px] bg-paper hover:bg-[#EDF0DC] transition-[background-color,border-color] duration-[360ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none flex flex-col justify-between">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 mt-7 items-stretch">
+              <div className="lg:col-span-5 portfolio-card-sm p-5 sm:p-6 flex flex-col justify-between">
                 <div>
-                  <h4 className="font-sans font-semibold text-sm text-ink-primary">
+                  <h4 className="font-sans font-bold text-sm text-ink-primary">
                     Consensus, stops at 0.85
                   </h4>
                   <div className="font-display text-[56px] font-black tracking-[-0.05em] leading-[1.1] tabular-nums text-ink-primary mt-1">
                     {score.toFixed(2)}
                   </div>
-                  <div className="h-[18px] bg-rule-subtle relative mt-2 border border-ink-primary/20">
+                  <div className="h-[18px] bg-rule-subtle rounded-full relative mt-2 border border-ink-primary/30 overflow-hidden">
                     <div
                       className={`h-full transition-[width,background-color] duration-700 ease-[cubic-bezier(0.2,0.8,0.2,1)] motion-reduce:transition-none ${
                         consensusReached ? 'bg-chartreuse' : 'bg-ink-primary'
@@ -602,25 +601,22 @@ const Projects = () => {
                       style={{ width: `${Math.min(100, score * 100)}%` }}
                     />
                     <span
-                      className="absolute left-[85%] -top-1.5 -bottom-1.5 border-l-2 border-ink-primary"
+                      className="absolute left-[85%] top-0 bottom-0 border-l-2 border-ink-primary"
                       aria-hidden="true"
                     />
                   </div>
                 </div>
-                <p className="flex items-center justify-between text-[13px] text-ink-muted mt-3 tabular-nums">
+                <p className="flex items-center justify-between text-[13px] text-ink-muted mt-4 tabular-nums">
                   <span>Round {round}</span>
-                  <span>threshold 0.85</span>
+                  <span>{consensusReached ? 'Consensus reached' : 'Evaluating'}</span>
                 </p>
               </div>
 
-              <div className="lg:col-span-7 border border-ink-primary/85 hover:border-ink-primary bg-paper-elevated hover:bg-[#EAEED9] transition-[background-color,border-color] duration-[360ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none flex flex-col">
-                <h4 className="px-3.5 py-2.5 border-b border-ink-primary font-sans font-semibold text-sm text-ink-primary flex items-center justify-between">
-                  <span>LangGraph state</span>
-                  <span className="font-mono text-xs font-normal text-ink-muted">
-                    Click any node or column to inspect
-                  </span>
+              <div className="lg:col-span-7 portfolio-card-sm flex flex-col overflow-hidden">
+                <h4 className="px-5 py-3 border-b-2 border-ink-primary bg-paper-elevated font-sans font-bold text-sm text-ink-primary">
+                  LangGraph state
                 </h4>
-                <pre className="font-mono text-[13px] leading-[1.6] p-3.5 overflow-x-auto text-ink-primary">
+                <pre className="font-mono text-[13px] leading-[1.6] p-5 overflow-x-auto text-ink-primary bg-white">
                   <code>{JSON.stringify(graphState, null, 2)}</code>
                 </pre>
               </div>
@@ -630,7 +626,7 @@ const Projects = () => {
           {/* 4-Column Architecture Specs Strip */}
           <div
             {...specsHighlight.getContainerProps()}
-            className="relative grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 border-t border-ink-primary bg-paper"
+            className="relative grid grid-cols-4 border-t-2 border-ink-primary bg-white rounded-b-[18px] overflow-hidden"
           >
             <SlidingHighlightBackdrop
               activeIndex={specsHighlight.activeIndex}
@@ -642,21 +638,19 @@ const Projects = () => {
               <div
                 key={spec.title}
                 {...specsHighlight.getItemProps(idx)}
-                className={`relative z-10 p-[18px] text-sm text-ink-muted bg-transparent border-rule ${
-                  idx > 0 ? 'border-t' : ''
-                } ${idx >= 2 ? 'sm:border-t' : 'sm:border-t-0'} ${
-                  idx % 2 === 1 ? 'sm:border-l' : 'sm:border-l-0'
-                } lg:border-t-0 ${idx > 0 ? 'lg:border-l' : 'lg:border-l-0'}`}
+                className={`relative z-10 p-2 sm:p-[18px] text-center sm:text-left text-sm text-ink-muted bg-transparent border-rule ${
+                  idx > 0 ? 'border-l' : ''
+                }`}
               >
-                <b className="block text-ink-primary text-base font-bold mb-1">{spec.title}</b>
-                <span>{spec.detail}</span>
+                <b className="block text-ink-primary text-[10px] sm:text-base font-bold leading-tight sm:mb-1">{spec.title}</b>
+                <span className="sr-only sm:not-sr-only">{spec.detail}</span>
               </div>
             ))}
           </div>
         </div>
 
         <p className="mt-4 text-[13px] text-ink-muted">
-          This page plays a scripted replay of one run so it starts instantly. The live site runs real models. Built with LangGraph, FastAPI, Docker Compose and Python 3.11.
+          Scripted replay for instant loading · Live site runs real models · LangGraph, FastAPI, Docker Compose, Python 3.11
         </p>
       </div>
     </section>

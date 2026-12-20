@@ -184,12 +184,12 @@ const Hero = () => {
         {/* Letter-animated Edge-to-Edge Masthead */}
         <h1
           aria-label="Nabin"
-          className="font-display font-black uppercase text-ink-primary text-[clamp(5.1rem,24.6vw,19.5rem)] leading-[0.8] tracking-[-0.06em] flex overflow-hidden pb-[0.06em] -ml-[0.03em] select-none"
+          className="font-display font-black uppercase text-ink-primary text-[clamp(4.6rem,24vw,19.5rem)] leading-[0.8] tracking-[-0.06em] flex justify-center sm:justify-start overflow-hidden pb-[0.06em] sm:-ml-[0.03em] select-none"
         >
           {LETTERS.map((ch, idx) => (
             <span
               key={ch + idx}
-              className="mark-letter"
+              className="mark-letter sm:last:tracking-[-0.06em] last:tracking-normal"
               style={{ '--i': idx }}
             >
               {ch}
@@ -213,7 +213,7 @@ const Hero = () => {
           </div>
 
           {/* Right 6 Columns: Live RAG Internals */}
-          <div className="lg:col-span-6 border border-ink-primary bg-paper-elevated font-mono text-xs leading-[1.45]">
+          <div className="lg:col-span-6 portfolio-card-sm overflow-hidden font-mono text-xs leading-[1.45]">
             <div className="px-3 py-1.5 border-b border-ink-primary flex items-center justify-between gap-2 font-sans font-semibold text-xs text-ink-primary">
               <span className="inline-flex items-center gap-2">
                 <span className="w-2 h-2 bg-chartreuse border border-ink-primary inline-block" aria-hidden="true" />

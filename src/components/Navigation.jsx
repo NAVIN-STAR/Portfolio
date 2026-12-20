@@ -177,17 +177,17 @@ const Navigation = ({
     <header className="fixed top-0 left-0 right-0 z-50 bg-paper border-b border-ink-primary">
       <div className="ledger-container">
         <nav
-          className="grid grid-cols-[auto_1fr_auto] lg:grid-cols-[1fr_auto_1fr] items-stretch h-12 font-mono text-xs border-x border-ink-primary"
+          className="grid grid-cols-[auto_1fr_auto] lg:grid-cols-[1fr_auto_1fr] items-stretch min-h-12 font-mono text-xs border-x border-ink-primary"
           aria-label="Main Navigation"
         >
           {/* Left Zone: Identity & Active Section Indicator */}
           <div className="justify-self-start flex items-stretch divide-x divide-rule border-r border-rule min-w-0">
             <button
               onClick={() => handleNavClick('hero')}
-              className="px-2.5 sm:px-4 lg:px-5 flex items-center font-display text-xs sm:text-sm tracking-tight text-ink-primary hover:bg-paper-elevated transition-colors duration-150 whitespace-nowrap"
+              className="min-h-12 px-2.5 sm:px-4 lg:px-5 flex items-center font-display text-[11px] sm:text-sm tracking-tight text-ink-primary hover:bg-paper-elevated transition-colors duration-150 whitespace-nowrap"
               aria-label="Scroll to top of page"
             >
-              NABINA ACHARYA
+              NABIN ACHARYA
             </button>
 
             <div
@@ -208,8 +208,10 @@ const Navigation = ({
             <FlipUnit value={timeParts.hours} />
             <span className="font-mono font-bold text-[11px] sm:text-xs lg:text-sm text-ink-primary" aria-hidden="true">:</span>
             <FlipUnit value={timeParts.minutes} />
-            <span className="font-mono font-bold text-[11px] sm:text-xs lg:text-sm text-ink-primary" aria-hidden="true">:</span>
-            <FlipUnit value={timeParts.seconds} />
+            <span className="hidden sm:inline font-mono font-bold text-[11px] sm:text-xs lg:text-sm text-ink-primary" aria-hidden="true">:</span>
+            <span className="hidden sm:contents">
+              <FlipUnit value={timeParts.seconds} />
+            </span>
             <span className="ml-0.5 sm:ml-1.5 font-mono text-[10px] sm:text-xs font-semibold text-ink-muted tracking-wider whitespace-nowrap">
               {timeParts.tzLabel}
             </span>
@@ -255,7 +257,7 @@ const Navigation = ({
           {/* Mobile Menu Toggle */}
           <button
             onClick={() => setIsOpen(!isOpen)}
-            className="md:hidden justify-self-end flex items-center gap-1.5 px-2.5 sm:px-4 border-l border-rule text-ink-primary hover:bg-paper-elevated transition-colors duration-150 uppercase tracking-wider whitespace-nowrap"
+            className="md:hidden justify-self-end min-h-12 flex items-center gap-1.5 px-2.5 sm:px-4 border-l border-rule text-ink-primary hover:bg-paper-elevated transition-colors duration-150 uppercase tracking-wider whitespace-nowrap"
             aria-expanded={isOpen}
             aria-label={isOpen ? 'Close navigation menu' : 'Open navigation menu'}
             aria-controls="mobile-navigation-menu"
@@ -277,7 +279,7 @@ const Navigation = ({
                 <button
                   key={item.id}
                   onClick={() => handleNavClick(item.id)}
-                  className={`flex items-center justify-between w-full px-5 py-3 text-left uppercase tracking-wider transition-colors duration-150 ${
+                  className={`flex min-h-12 items-center justify-between w-full px-5 py-3 text-left uppercase tracking-wider transition-colors duration-150 ${
                     isActive
                       ? 'bg-chartreuse text-ink-primary font-semibold'
                       : 'text-ink-primary hover:bg-paper-elevated'

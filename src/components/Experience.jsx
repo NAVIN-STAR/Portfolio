@@ -1,9 +1,11 @@
 import { useState, useEffect, useRef } from 'react'
 import { useSlidingHighlight, SlidingHighlightBackdrop } from './SlidingHighlight'
 import MarkerHighlight from './MarkerHighlight'
+import CardIllustration from './CardIllustration'
 
 const COMPARISON_ENTRIES = [
   {
+    illustration: 'rag',
     title: 'Hybrid RAG and document ingestion',
     highlight: '96% acc · 45 ms',
     description:
@@ -40,6 +42,7 @@ const COMPARISON_ENTRIES = [
     ],
   },
   {
+    illustration: 'triage',
     title: 'Context-aware RAG screening layer',
     highlight: '350 / 400 auto-resolved',
     description:
@@ -54,6 +57,7 @@ const COMPARISON_ENTRIES = [
     caption: 'test submissions auto-resolved, about 87.5% less manual review',
   },
   {
+    illustration: 'api',
     title: 'High-throughput FastAPI service',
     highlight: '5,000+ req/day · <280 ms',
     description:
@@ -68,6 +72,7 @@ const COMPARISON_ENTRIES = [
     caption: 'daily requests, under 280 ms at p95',
   },
   {
+    illustration: 'architecture',
     title: 'Hexagonal architecture refactor',
     highlight: '14 → 9 days onboarding',
     description:
@@ -86,6 +91,7 @@ const COMPARISON_ENTRIES = [
     ],
   },
   {
+    illustration: 'forecast',
     title: 'Demand forecasting pipeline',
     highlight: 'R² 0.9632 fit',
     description:
@@ -237,7 +243,6 @@ const Experience = () => {
     setTenureText(getTenureText())
   }, [])
   const selectorHighlight = useSlidingHighlight({ persistentIndex: activeIndex })
-  const cardsHighlight = useSlidingHighlight()
 
   useEffect(() => {
     const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -347,11 +352,9 @@ const Experience = () => {
     })
   }
 
-  const activeEntry = COMPARISON_ENTRIES[activeIndex]
-
   return (
     <section id="experience" className="bg-paper border-t border-ink-primary">
-      <div className="ledger-container py-16 sm:py-20">
+      <div className="ledger-container py-12 sm:py-20">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-6 items-start">
           {/* Sticky Left Column: Role, Tenure & Active Ledger Readout */}
           <aside
@@ -417,32 +420,16 @@ const Experience = () => {
             </p>
 
             {/* Scroll-Coupled Active Entry Telemetry */}
-            <div className="mt-5 border border-ink-primary bg-paper-elevated p-3.5">
-              <div className="flex items-center justify-between font-mono text-[11px] uppercase tracking-wider text-ink-muted mb-2">
-                <span>Active Entry</span>
+            <div className="mt-6 portfolio-card-static p-5">
+              <div className="flex items-center justify-between font-mono text-[11px] uppercase tracking-wider text-ink-muted">
+                <span>Jump to entry</span>
                 <span className="tabular-nums text-ink-primary font-semibold">
                   0{activeIndex + 1} / 0{COMPARISON_ENTRIES.length}
                 </span>
               </div>
 
-              <div key={activeIndex} className="entry-fade">
-                <p className="font-sans text-sm font-semibold text-ink-primary leading-snug truncate">
-                  {activeEntry.title}
-                </p>
-              </div>
-
-              <div className="mt-2">
-                <MarkerHighlight
-                  key={`hl-${activeIndex}`}
-                  animateOnMount
-                  className="font-mono text-xs font-semibold tabular-nums text-ink-primary"
-                >
-                  {activeEntry.highlight}
-                </MarkerHighlight>
-              </div>
-
               <div
-                className="relative mt-3 grid grid-cols-5 divide-x divide-rule border border-ink-primary bg-paper"
+                className="relative mt-3.5 grid grid-cols-5 divide-x divide-ink-primary/20 border-2 border-ink-primary rounded-xl overflow-hidden bg-paper-elevated/60"
                 aria-label="Jump to experience entry"
                 {...selectorHighlight.getContainerProps()}
               >
@@ -485,90 +472,93 @@ const Experience = () => {
           {/* Right Column: Entries */}
           <div
             ref={entriesContainerRef}
-            className="relative lg:col-span-8 min-w-0"
-            {...cardsHighlight.getContainerProps()}
+            className="relative lg:col-span-8 min-w-0 flex flex-col gap-6 sm:gap-7"
           >
             {/* Scroll-coupled vertical ledger rail */}
             <div
               aria-hidden="true"
-              className="pointer-events-none hidden lg:block absolute -left-3 top-0 bottom-0 w-[2px] bg-rule-subtle"
+              className="pointer-events-none hidden lg:block absolute -left-3.5 top-0 bottom-0 w-[2px] bg-rule-subtle"
             >
               <div
                 className="w-full h-full bg-ink-primary origin-top"
                 style={{ transform: `scaleY(${railProgress})` }}
               />
               <span
-                className="absolute left-1/2 -translate-x-1/2 -translate-y-1/2 w-2 h-2 bg-chartreuse border border-ink-primary block"
+                className="absolute left-1/2 -translate-x-1/2 -translate-y-1/2 w-2.5 h-2.5 rounded-full bg-chartreuse border border-ink-primary block"
                 style={{ top: `${railProgress * 100}%` }}
               />
             </div>
 
-            <SlidingHighlightBackdrop
-              activeIndex={cardsHighlight.activeIndex}
-              rect={cardsHighlight.rect}
-              shouldGlide={cardsHighlight.shouldGlide}
-            />
-
             {COMPARISON_ENTRIES.map((entry, idx) => {
               const isIn = Boolean(visibleRows[idx])
               const isActive = activeIndex === idx
-              const cardItemProps = cardsHighlight.getItemProps(idx)
               return (
                 <article
                   key={entry.title}
                   ref={(el) => {
                     rowRefs.current[idx] = el
-                    cardItemProps.ref(el)
                   }}
-                  onPointerEnter={cardItemProps.onPointerEnter}
                   data-observe-kind="row"
                   data-index={idx}
-                  className={`relative z-10 grid grid-cols-1 md:grid-cols-2 gap-6 py-7 pl-4 pr-3 border-t border-ink-primary border-l-4 transition-[background-color,border-color] duration-[360ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
-                    isActive
-                      ? 'border-l-chartreuse bg-paper-elevated/35'
-                      : 'border-l-transparent bg-transparent'
-                  }`}
+                  className="portfolio-card relative z-10 p-6 sm:p-7 flex flex-col min-w-0"
                 >
-                  <div>
-                    <h3 className="font-display text-[22px] font-extrabold tracking-[-0.02em] leading-[1.15] text-ink-primary mb-2">
-                      {entry.title}
-                    </h3>
-                    <p className="font-sans text-[15px] text-ink-muted leading-relaxed">
-                      {entry.description}
-                    </p>
-                    <div className="mt-3 flex flex-wrap gap-1.5">
-                      {entry.stack.map((tech) => (
-                        <span
-                          key={tech}
-                          className={`inline-flex items-center px-2 py-0.5 font-mono text-[11px] border transition-colors duration-200 ${
-                            isActive
-                              ? 'border-ink-primary bg-paper text-ink-primary'
-                              : 'border-rule bg-paper-elevated text-ink-muted'
-                          }`}
-                        >
-                          {tech}
-                        </span>
-                      ))}
-                    </div>
+                  <div className="flex items-start justify-between gap-4 mb-5">
+                    <CardIllustration name={entry.illustration} size="md" />
+                    <span
+                      className={`inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold uppercase tracking-wider rounded-full px-2.5 py-1 border tabular-nums transition-colors duration-200 ${
+                        isActive
+                          ? 'bg-chartreuse text-ink-primary border-ink-primary'
+                          : 'bg-paper-elevated text-ink-muted border-ink-primary/25'
+                      }`}
+                    >
+                      <span>0{idx + 1}</span>
+                      <span aria-hidden="true">·</span>
+                      <span>{entry.highlight}</span>
+                    </span>
                   </div>
 
-                  <div>
-                    {entry.bars ? (
-                      <EntryBars
-                        bars={entry.bars}
-                        isIn={isIn}
-                        isActive={isActive}
-                        skipAnim={skipAnim}
-                      />
-                    ) : (
-                      <EntryFigure
-                        figure={entry.figure}
-                        caption={entry.caption}
-                        isIn={isIn}
-                        isActive={isActive}
-                        skipAnim={skipAnim}
-                      />
-                    )}
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
+                    <div>
+                      <h3 className="font-display text-[22px] font-extrabold tracking-[-0.025em] leading-[1.18] text-ink-primary mb-2.5">
+                        {entry.title}
+                      </h3>
+                      <p className="font-sans text-[15px] text-ink-secondary leading-relaxed">
+                        {entry.description}
+                      </p>
+                      <div className="mt-4 flex flex-wrap gap-1.5">
+                        {entry.stack.map((tech) => (
+                          <span
+                            key={tech}
+                            className={`inline-flex items-center px-2.5 py-1 rounded-full font-mono text-[11px] border transition-colors duration-200 ${
+                              isActive
+                                ? 'border-ink-primary/40 bg-paper-elevated text-ink-primary'
+                                : 'border-ink-primary/20 bg-paper-elevated/70 text-ink-secondary'
+                            }`}
+                          >
+                            {tech}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="md:border-l md:border-rule/70 md:pl-6">
+                      {entry.bars ? (
+                        <EntryBars
+                          bars={entry.bars}
+                          isIn={isIn}
+                          isActive={isActive}
+                          skipAnim={skipAnim}
+                        />
+                      ) : (
+                        <EntryFigure
+                          figure={entry.figure}
+                          caption={entry.caption}
+                          isIn={isIn}
+                          isActive={isActive}
+                          skipAnim={skipAnim}
+                        />
+                      )}
+                    </div>
                   </div>
                 </article>
               )

@@ -113,15 +113,47 @@
     transition: width 500ms var(--ease-out), background-color 200ms var(--ease-out);
   }
 
-  /* Subtle archival paper stock for the IEEE publication sheet */
-  .paper-sheet {
-    background-color: #F0F0EA;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)' opacity='0.014'/%3E%3C/svg%3E");
-    transition: background-color 360ms cubic-bezier(0.22, 1, 0.36, 1);
+  /* Swiss Editorial + Neo-Brutalist portfolio cards */
+  .portfolio-card {
+    background-color: #FFFFFF;
+    border: 2px solid var(--ink-primary);
+    border-radius: 16px;
+    box-shadow: 7px 7px 0 var(--ink-primary);
+    transition: transform 180ms ease, box-shadow 180ms ease;
   }
 
-  .paper-sheet:hover {
-    background-color: #EFF2DF;
+  .portfolio-card-static {
+    background-color: #FFFFFF;
+    border: 2px solid var(--ink-primary);
+    border-radius: 16px;
+    box-shadow: 7px 7px 0 var(--ink-primary);
+  }
+
+  .portfolio-card-sm {
+    background-color: #FFFFFF;
+    border: 2px solid var(--ink-primary);
+    border-radius: 14px;
+    box-shadow: 5px 5px 0 var(--ink-primary);
+    transition: transform 180ms ease, box-shadow 180ms ease;
+  }
+
+  .portfolio-card-active {
+    transform: translate(-2px, -2px);
+    box-shadow: 9px 9px 0 var(--ink-primary);
+  }
+
+  .portfolio-card-sm-active {
+    transform: translate(-2px, -2px);
+    box-shadow: 7px 7px 0 var(--ink-primary);
+  }
+
+  /* Subtle archival warm-white card surface for the IEEE publication sheet */
+  .paper-sheet {
+    background-color: #FFFFFF;
+    border: 2px solid var(--ink-primary);
+    border-radius: 16px;
+    box-shadow: 7px 7px 0 var(--ink-primary);
+    transition: transform 180ms ease, box-shadow 180ms ease;
   }
 
   .entry-fade {
@@ -190,6 +222,17 @@
   }
 
   @media (hover: hover) and (pointer: fine) {
+    .portfolio-card:hover,
+    .paper-sheet:hover {
+      transform: translate(-2px, -2px);
+      box-shadow: 9px 9px 0 var(--ink-primary);
+    }
+
+    .portfolio-card-sm:hover {
+      transform: translate(-2px, -2px);
+      box-shadow: 7px 7px 0 var(--ink-primary);
+    }
+
     .ledger-tag:hover {
       @apply bg-ink-primary text-paper border-ink-primary;
     }
@@ -221,8 +264,18 @@
   .trace-bar,
   .metric-bar,
   .gauge-fill,
-  .paper-sheet {
+  .paper-sheet,
+  .portfolio-card,
+  .portfolio-card-sm {
     transition: none;
+  }
+
+  .portfolio-card:hover,
+  .portfolio-card-sm:hover,
+  .portfolio-card-active,
+  .portfolio-card-sm-active,
+  .paper-sheet:hover {
+    transform: none;
   }
 
   .entry-fade {

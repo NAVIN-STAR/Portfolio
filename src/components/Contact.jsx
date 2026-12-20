@@ -51,21 +51,12 @@ const Contact = () => {
       className="bg-paper border-t border-ink-primary"
     >
       <div
-        className={`ledger-container py-16 sm:py-20 transition-[opacity,transform] duration-[420ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none motion-reduce:transform-none ${
+        className={`ledger-container py-12 sm:py-20 transition-[opacity,transform] duration-[420ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none motion-reduce:transform-none ${
           inView ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-2.5'
         }`}
       >
-        {/* Section Identifier */}
-        <div className="mb-5 flex items-center gap-2 font-mono text-[11px] uppercase tracking-wider text-ink-muted">
-          <span
-            className="w-2 h-2 bg-chartreuse border border-ink-primary inline-block shrink-0"
-            aria-hidden="true"
-          />
-          <span>05 / CONTACT — OPEN TO OPPORTUNITIES</span>
-        </div>
-
         {/* Closing Statement */}
-        <h2 className="w-full font-display font-black text-[clamp(2.6rem,6.8vw,6.35rem)] tracking-[-0.055em] leading-[0.95] text-ink-primary [text-wrap:wrap] mb-10">
+        <h2 className="w-full font-display font-black text-[clamp(2.4rem,6vw,5rem)] tracking-[-0.045em] leading-[0.95] text-ink-primary [text-wrap:wrap] mb-10">
           Let&rsquo;s build something that{' '}
           <MarkerHighlight active={inView} delayMs={180} className="px-1 py-0">
             ships.
